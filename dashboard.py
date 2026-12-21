@@ -1,259 +1,47 @@
 
 import streamlit as st
 import pandas as pd
+import numpy as np
 import joblib
 import plotly.express as px
+import plotly.graph_objects as go
+
 from pathlib import Path
+from string import ascii_uppercase
+
 
 # =========================================================
 # 1. PAGE CONFIGURATION
 # =========================================================
 
 st.set_page_config(
-    page_title="CIPS | Education Intelligence",
+    page_title="CIPS | Intelligence Platform",
     page_icon="🎓",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# =========================================================
-# 2. BRAND IDENTITY
-# =========================================================
+BASE_DIR = Path(__file__).resolve().parent
 
-FOUNDER = "Enzi Jasper"
-
-MOTTO = (
-    "Designed and developed with a passion for "
-    "Education Data Science and Artificial Intelligence."
+DATA_PATH = (
+    BASE_DIR
+    / "data"
+    / "processed"
+    / "CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv"
 )
 
-# Educational photographs used for decoration only.
-PHOTOS = {
-    "school": (
-        "https://images.unsplash.com/photo-1580582932707-520aed937b7b"
-        "?auto=format&fit=crop&w=1400&q=85"
-    ),
-    "teacher": (
-        "https://images.unsplash.com/photo-1509062522246-3755977927d7"
-        "?auto=format&fit=crop&w=900&q=85"
-    ),
-    "books": (
-        "https://images.unsplash.com/photo-1497633762265-9d179a990aa6"
-        "?auto=format&fit=crop&w=900&q=85"
-    ),
-    "computer": (
-        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3"
-        "?auto=format&fit=crop&w=900&q=85"
-    ),
-    "library": (
-        "https://images.unsplash.com/photo-1507842217343-583bb7270b66"
-        "?auto=format&fit=crop&w=900&q=85"
-    )
-}
-
-# =========================================================
-# 3. PREMIUM CSS
-# =========================================================
-
-st.markdown("""
-<style>
-@import url(
-'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
-);
-
-html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
-}
-
-.stApp {
-    background: #F2F6FC;
-    color: #142D4E;
-}
-
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg, #071B3A 0%, #103C70 100%
-    );
-}
-
-[data-testid="stSidebar"] * {
-    color: white !important;
-}
-
-.block-container {
-    max-width: 1550px;
-    padding-top: 1.4rem;
-    padding-bottom: 2rem;
-}
-
-.hero {
-    background: linear-gradient(
-        110deg,
-        rgba(5, 26, 59, .97),
-        rgba(10, 71, 122, .90),
-        rgba(0, 128, 145, .83)
-    );
-    padding: 35px;
-    border-radius: 22px;
-    color: white;
-    margin-bottom: 24px;
-    box-shadow: 0 12px 35px rgba(10, 40, 80, .15);
-}
-
-.hero h1 {
-    color: white;
-    font-size: 34px;
-    font-weight: 900;
-    line-height: 1.2;
-}
-
-.hero p {
-    color: #DCEEFF;
-    font-size: 14px;
-}
-
-.eyebrow {
-    color: #8DE3E0;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
-
-.section-heading {
-    color: #102E55;
-    font-size: 21px;
-    font-weight: 850;
-}
-
-.kpi-card {
-    background: white;
-    border: 1px solid #E3EAF5;
-    border-radius: 17px;
-    padding: 20px;
-    min-height: 125px;
-    box-shadow: 0 5px 20px rgba(20, 45, 78, .05);
-}
-
-.kpi-label {
-    color: #75849A;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.kpi-value {
-    color: #12345B;
-    font-size: 29px;
-    font-weight: 900;
-    margin-top: 10px;
-}
-
-.kpi-note {
-    color: #8795A8;
-    font-size: 11px;
-    margin-top: 4px;
-}
-
-.panel {
-    background: white;
-    border: 1px solid #E4EBF5;
-    border-radius: 17px;
-    padding: 19px;
-    margin-bottom: 16px;
-    box-shadow: 0 5px 20px rgba(20, 45, 78, .035);
-}
-
-.panel-title {
-    font-size: 17px;
-    font-weight: 850;
-    color: #15365F;
-}
-
-.photo-caption {
-    color: #526780;
-    font-weight: 700;
-    font-size: 13px;
-    padding-top: 5px;
-}
-
-div[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #E4EBF5;
-    padding: 15px;
-    border-radius: 15px;
-}
-
-.stButton button,
-.stDownloadButton button,
-.stFormSubmitButton button {
-    border-radius: 10px;
-    font-weight: 800;
-    min-height: 43px;
-}
-
-.footer {
-    text-align: center;
-    padding: 28px 10px;
-    color: #7C8DA4;
-    font-size: 11px;
-    letter-spacing: .5px;
-}
-
-div[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# =========================================================
-# 4. FILE PATHS
-# =========================================================
-
-MODEL_PATH = Path("models/random_forest_model.pkl")
-
-DATA_PATH = Path(
-    "data/processed/CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv"
+MODEL_PATH = (
+    BASE_DIR
+    / "models"
+    / "random_forest_model.pkl"
 )
 
-if not MODEL_PATH.exists():
-    st.error("Prediction model was not found.")
-    st.stop()
-
-if not DATA_PATH.exists():
-    st.error("Dataset was not found.")
-    st.stop()
-
 
 # =========================================================
-# 5. LOAD MODEL AND DATA
+# 2. CONSTANTS
 # =========================================================
 
-@st.cache_resource
-def load_model(path):
-    return joblib.load(path)
-
-
-@st.cache_data
-def load_data(path):
-    return pd.read_csv(path)
-
-
-try:
-    model = load_model(str(MODEL_PATH))
-    df = load_data(str(DATA_PATH))
-
-except Exception as error:
-    st.error(f"System loading error: {error}")
-    st.stop()
-
-
-# =========================================================
-# 6. DATA VALIDATION
-# =========================================================
-
-factors = [
+FACTORS = [
     "teacher_preparedness",
     "learning_materials",
     "school_infrastructure",
@@ -261,7 +49,7 @@ factors = [
     "educational_supervision"
 ]
 
-factor_labels = {
+FACTOR_LABELS = {
     "teacher_preparedness": "Teacher Preparedness",
     "learning_materials": "Learning Materials",
     "school_infrastructure": "School Infrastructure",
@@ -269,316 +57,410 @@ factor_labels = {
     "educational_supervision": "Educational Supervision"
 }
 
-required_columns = factors + [
-    "implementation_score",
-    "implementation_level"
+PRIVATE_COLUMNS = [
+    "school_id",
+    "school_name",
+    "necta_centre_code"
 ]
 
-missing_columns = [
-    column for column in required_columns
-    if column not in df.columns
-]
-
-if missing_columns:
-    st.error(f"Missing dataset columns: {missing_columns}")
-    st.stop()
-
-if df.empty:
-    st.error("The dataset is empty.")
-    st.stop()
-
-
-# =========================================================
-# 7. HELPER FUNCTIONS
-# =========================================================
-
-def school_label(number):
-    """Create anonymous school labels."""
-    result = ""
-
-    while number:
-        number, remainder = divmod(number - 1, 26)
-        result = chr(65 + remainder) + result
-
-    return f"School {result}"
-
-
-def safe_score(value):
-    """Convert scores to valid slider values."""
-    if pd.isna(value):
-        return 0
-
-    return max(
-        0,
-        min(100, int(round(float(value))))
-    )
-
-
-school_options = [
-    school_label(i + 1)
-    for i in range(len(df))
-]
-
-display_df = df.copy()
-
-display_df["School"] = school_options
-
-display_df.drop(
-    columns=[
-        "school_id",
-        "school_name",
-        "necta_centre_code"
-    ],
-    errors="ignore",
-    inplace=True
-)
-
-display_df = display_df[
-    ["School"] +
-    [c for c in display_df.columns if c != "School"]
+PHOTO_URLS = [
+    "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1200",
+    "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200",
+    "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=1200",
+    "https://images.unsplash.com/photo-1588072432836-e10032774350?w=1200",
+    "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1200",
+    "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200"
 ]
 
 
 # =========================================================
-# 8. SIDEBAR
-# =========================================================
-
-st.sidebar.markdown("# 🎓 CIPS")
-
-st.sidebar.caption("EDUCATION INTELLIGENCE PLATFORM")
-
-st.sidebar.divider()
-
-pages = [
-    "Executive Overview",
-    "School Analytics",
-    "Prediction Studio",
-    "Education Gallery",
-    "Data Explorer",
-    "About the System"
-]
-
-page = st.sidebar.radio(
-    "MAIN NAVIGATION",
-    pages
-)
-
-st.sidebar.divider()
-
-st.sidebar.markdown("### SYSTEM STATUS")
-st.sidebar.success("System Online")
-st.sidebar.info("Data Type: Synthetic")
-st.sidebar.caption("CIPS | Version 4.0")
-
-st.sidebar.divider()
-
-st.sidebar.markdown("### TECHNOLOGY")
-st.sidebar.caption("Python • Streamlit")
-st.sidebar.caption("Pandas • Scikit-learn")
-st.sidebar.caption("Plotly • Machine Learning")
-
-st.sidebar.divider()
-
-st.sidebar.markdown("### FOUNDER")
-st.sidebar.markdown(f"**{FOUNDER}**")
-st.sidebar.caption("CIPS Founder & Developer")
-
-
-# =========================================================
-# 9. GLOBAL HERO HEADER
+# 3. CUSTOM CSS
 # =========================================================
 
 st.markdown("""
-<div class="hero">
-    <div class="eyebrow">
-        EDUCATION INTELLIGENCE • DATA SCIENCE • AI
-    </div>
+<style>
 
-    <h1>
-        Curriculum Implementation<br>
-        Prediction System
-    </h1>
+@import url(
+'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
+);
 
-    <p>
-        Turning education data into meaningful insights
-        through analytics and machine learning.
-    </p>
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
 
-    <p>
-        <b>Founder & Developer: Enzi Jasper</b>
-    </p>
-</div>
+.stApp {
+    background: #f5f7fb;
+}
+
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
+
+[data-testid="stSidebar"] {
+    background: #101c36;
+}
+
+[data-testid="stSidebar"] * {
+    color: #ffffff !important;
+}
+
+.hero {
+    background: linear-gradient(
+        120deg,
+        #101c36,
+        #173f70,
+        #176b87
+    );
+    padding: 38px;
+    border-radius: 22px;
+    color: white;
+    margin-bottom: 25px;
+    box-shadow: 0 12px 35px rgba(16, 28, 54, 0.15);
+}
+
+.hero h1 {
+    font-size: 38px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 8px;
+}
+
+.hero p {
+    font-size: 15px;
+    color: #e4edf8;
+}
+
+.section-title {
+    font-size: 23px;
+    font-weight: 800;
+    color: #14233f;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.metric-card {
+    background: white;
+    border: 1px solid #e8edf4;
+    border-radius: 16px;
+    padding: 22px;
+    min-height: 125px;
+    box-shadow: 0 5px 18px rgba(20, 35, 63, 0.04);
+}
+
+.metric-label {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.metric-value {
+    color: #14233f;
+    font-size: 29px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+.metric-note {
+    color: #8290a5;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.info-card {
+    background: white;
+    border: 1px solid #e8edf4;
+    border-radius: 16px;
+    padding: 23px;
+    margin-bottom: 15px;
+}
+
+.footer {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+    font-size: 12px;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 40px;
+}
+
+.small-note {
+    color: #64748b;
+    font-size: 12px;
+}
+
+</style>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# 10. EXECUTIVE OVERVIEW
+# 4. HELPER FUNCTIONS
+# =========================================================
+
+def excel_label(number):
+    """Generate anonymous labels: School A, School B ..."""
+    result = ""
+
+    while number >= 0:
+        result = ascii_uppercase[number % 26] + result
+        number = number // 26 - 1
+
+    return "School " + result
+
+
+def metric_card(label, value, note=""):
+    st.markdown(
+        f"""
+        <div class="metric-card">
+            <div class="metric-label">{label}</div>
+            <div class="metric-value">{value}</div>
+            <div class="metric-note">{note}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def clean_level(value):
+    if pd.isna(value):
+        return "Not available"
+
+    return str(value).replace("_", " ").title()
+
+
+def format_prediction(value):
+    if isinstance(value, (np.integer, int)):
+        return str(value)
+
+    if isinstance(value, (np.floating, float)):
+        if float(value).is_integer():
+            return str(int(value))
+
+    return clean_level(value)
+
+
+# =========================================================
+# 5. LOAD DATA
+# =========================================================
+
+@st.cache_data
+def load_data(path):
+    data = pd.read_csv(path)
+
+    required_columns = FACTORS + [
+        "implementation_score"
+    ]
+
+    missing = [
+        column for column in required_columns
+        if column not in data.columns
+    ]
+
+    if missing:
+        raise ValueError(
+            "Missing required columns: "
+            + ", ".join(missing)
+        )
+
+    for column in FACTORS + ["implementation_score"]:
+        data[column] = pd.to_numeric(
+            data[column],
+            errors="coerce"
+        )
+
+    data = data.dropna(
+        subset=FACTORS + ["implementation_score"]
+    ).copy()
+
+    data = data.reset_index(drop=True)
+
+    data["school_label"] = [
+        excel_label(i) for i in range(len(data))
+    ]
+
+    return data
+
+
+@st.cache_resource
+def load_model(path):
+    return joblib.load(path)
+
+
+# =========================================================
+# 6. DATA AND MODEL INITIALIZATION
+# =========================================================
+
+if not DATA_PATH.exists():
+    st.error("Dataset file was not found.")
+    st.code(str(DATA_PATH))
+    st.stop()
+
+try:
+    df = load_data(DATA_PATH)
+except Exception as error:
+    st.error("Unable to load the dataset.")
+    st.exception(error)
+    st.stop()
+
+model = None
+model_error = None
+
+if MODEL_PATH.exists():
+    try:
+        model = load_model(MODEL_PATH)
+    except Exception as error:
+        model_error = str(error)
+
+
+# =========================================================
+# 7. SIDEBAR
+# =========================================================
+
+with st.sidebar:
+
+    st.markdown(
+        """
+        <div style="text-align:center;padding:15px 5px;">
+            <div style="font-size:42px;">🎓</div>
+            <h2 style="margin:0;">CIPS</h2>
+            <p style="font-size:12px;color:#b8c9df;">
+                Intelligence Platform
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.divider()
+
+    page = st.radio(
+        "NAVIGATION",
+        [
+            "Executive Overview",
+            "School Analytics",
+            "Prediction Studio",
+            "Education Gallery",
+            "Data Explorer",
+            "About CIPS"
+        ]
+    )
+
+    st.divider()
+
+    st.markdown("### Platform Status")
+
+    st.success("Dataset loaded")
+
+    if model is not None:
+        st.success("Prediction model loaded")
+    else:
+        st.warning("Prediction model unavailable")
+
+    st.markdown(
+        """
+        <div style="font-size:11px;color:#b8c9df;padding-top:20px;">
+        CIPS Intelligence Platform<br>
+        Education Data Science & AI
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+# =========================================================
+# 8. HERO HEADER
+# =========================================================
+
+st.markdown(
+    """
+    <div class="hero">
+        <h1>Curriculum Implementation</h1>
+        <h1>Prediction System</h1>
+        <p>
+            An intelligent analytical platform for exploring
+            curriculum implementation indicators and
+            predictive insights.
+        </p>
+        <p>
+            <b>Founder & Developer: Enzi Jasper</b>
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+st.caption(
+    "Research and demonstration platform | "
+    "Synthetic dataset | Not official school performance data"
+)
+
+
+# =========================================================
+# 9. EXECUTIVE OVERVIEW
 # =========================================================
 
 if page == "Executive Overview":
 
     st.markdown(
-        '<div class="section-heading">Executive Overview</div>',
+        '<div class="section-title">Executive Overview</div>',
         unsafe_allow_html=True
     )
 
-    st.caption(
-        "A consolidated view of curriculum implementation indicators."
-    )
+    total_schools = len(df)
 
-    total_records = len(df)
+    average_score = df["implementation_score"].mean()
 
-    average_score = pd.to_numeric(
-        df["implementation_score"],
-        errors="coerce"
-    ).mean()
+    highest_score = df["implementation_score"].max()
 
-    total_levels = df["implementation_level"].nunique()
+    lowest_score = df["implementation_score"].min()
 
-    high_count = (
-        df["implementation_level"]
-        .astype(str)
-        .str.lower()
-        .eq("high")
-        .sum()
-    )
+    col1, col2, col3, col4 = st.columns(4)
 
-    k1, k2, k3, k4 = st.columns(4)
+    with col1:
+        metric_card(
+            "Schools in Dataset",
+            f"{total_schools}",
+            "Anonymous school records"
+        )
 
-    metrics = [
-        (
-            k1,
-            "SCHOOL RECORDS",
-            total_records,
-            "Dataset records"
-        ),
-        (
-            k2,
-            "AVERAGE SCORE",
-            f"{average_score:.1f}%" if pd.notna(average_score) else "N/A",
+    with col2:
+        metric_card(
+            "Average Score",
+            f"{average_score:.1f}",
             "Mean implementation score"
-        ),
-        (
-            k3,
-            "IMPLEMENTATION LEVELS",
-            total_levels,
-            "Distinct categories"
-        ),
-        (
-            k4,
-            "HIGH LEVEL RECORDS",
-            high_count,
-            "Records classified as high"
-        )
-    ]
-
-    for col, label, value, note in metrics:
-
-        with col:
-
-            st.markdown(f"""
-            <div class="kpi-card">
-                <div class="kpi-label">{label}</div>
-                <div class="kpi-value">{value}</div>
-                <div class="kpi-note">{note}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.markdown("### Implementation Intelligence")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-
-        st.markdown(
-            '<div class="panel-title">Implementation Level Distribution</div>',
-            unsafe_allow_html=True
         )
 
-        level_counts = (
-            df["implementation_level"]
-            .value_counts()
-            .rename_axis("Implementation Level")
-            .reset_index(name="Number of Records")
+    with col3:
+        metric_card(
+            "Highest Score",
+            f"{highest_score:.1f}",
+            "Highest recorded score"
         )
 
-        fig = px.bar(
-            level_counts,
-            x="Implementation Level",
-            y="Number of Records",
-            color="Implementation Level",
-            template="plotly_white"
+    with col4:
+        metric_card(
+            "Lowest Score",
+            f"{lowest_score:.1f}",
+            "Lowest recorded score"
         )
 
-        fig.update_layout(showlegend=False)
+    st.markdown("### Implementation Score Distribution")
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
+    fig = px.histogram(
+        df,
+        x="implementation_score",
+        nbins=10,
+        color_discrete_sequence=["#176b87"],
+        labels={
+            "implementation_score": "Implementation Score",
+            "count": "Number of Schools"
+        }
+    )
 
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with right:
-
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-
-        st.markdown(
-            '<div class="panel-title">Assessment Factor Performance</div>',
-            unsafe_allow_html=True
-        )
-
-        numeric_factors = df[factors].apply(
-            pd.to_numeric,
-            errors="coerce"
-        )
-
-        averages = numeric_factors.mean().rename(
-            index=factor_labels
-        )
-
-        factor_df = (
-            averages.rename_axis("Factor")
-            .reset_index(name="Average Score")
-        )
-
-        fig = px.bar(
-            factor_df,
-            x="Average Score",
-            y="Factor",
-            orientation="h",
-            template="plotly_white"
-        )
-
-        fig.update_layout(
-            xaxis_range=[0, 100]
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
-
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    st.markdown("### Implementation Score Profile")
-
-    score_data = pd.DataFrame({
-        "School": school_options,
-        "Implementation Score": pd.to_numeric(
-            df["implementation_score"],
-            errors="coerce"
-        )
-    })
-
-    fig = px.line(
-        score_data,
-        x="School",
-        y="Implementation Score",
-        markers=True,
-        template="plotly_white"
+    fig.update_layout(
+        template="plotly_white",
+        height=380
     )
 
     st.plotly_chart(
@@ -586,279 +468,362 @@ if page == "Executive Overview":
         use_container_width=True
     )
 
-    st.info(
-        "This prototype uses synthetic data. "
-        "These statistics are demonstrations and are not "
-        "verified real-world school findings."
-    )
-
-
-# =========================================================
-# 11. SCHOOL ANALYTICS
-# =========================================================
-
-elif page == "School Analytics":
-
-    st.markdown("## School Analytics")
-
-    st.caption(
-        "Explore and compare anonymous school records."
-    )
-
-    levels = sorted(
-        df["implementation_level"]
-        .dropna()
-        .unique()
-        .tolist()
-    )
-
-    selected_levels = st.multiselect(
-        "Filter by implementation level",
-        options=levels,
-        default=levels
-    )
-
-    filtered = df[
-        df["implementation_level"].isin(selected_levels)
-    ].copy()
-
-    filtered["School"] = [
-        school_label(i + 1)
-        for i in filtered.index
-    ]
-
     col1, col2 = st.columns(2)
 
     with col1:
-        st.metric(
-            "Records after filtering",
-            len(filtered)
+
+        st.markdown("### Average Performance by Factor")
+
+        factor_means = pd.DataFrame({
+            "Factor": [
+                FACTOR_LABELS[x] for x in FACTORS
+            ],
+            "Average Score": [
+                df[x].mean() for x in FACTORS
+            ]
+        })
+
+        fig = px.bar(
+            factor_means,
+            x="Average Score",
+            y="Factor",
+            orientation="h",
+            color="Average Score",
+            color_continuous_scale="Blues"
+        )
+
+        fig.update_layout(
+            template="plotly_white",
+            height=400
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
         )
 
     with col2:
 
-        average = pd.to_numeric(
-            filtered["implementation_score"],
-            errors="coerce"
-        ).mean()
+        st.markdown("### Score Distribution")
 
-        st.metric(
-            "Average implementation score",
-            f"{average:.1f}%" if pd.notna(average) else "N/A"
+        fig = px.box(
+            df,
+            y="implementation_score",
+            points="all",
+            color_discrete_sequence=["#176b87"]
         )
 
-    if not filtered.empty:
-
-        st.markdown("### School Score Comparison")
-
-        comparison = filtered[
-            ["School", "implementation_score"]
-        ].set_index("School")
-
-        st.bar_chart(comparison)
-
-        st.markdown("### Compare Assessment Factors")
-
-        chosen_factor = st.selectbox(
-            "Select assessment factor",
-            factors,
-            format_func=lambda x: factor_labels[x]
+        fig.update_layout(
+            template="plotly_white",
+            height=400
         )
 
-        factor_comparison = filtered[
-            ["School", chosen_factor]
-        ].set_index("School")
-
-        st.bar_chart(factor_comparison)
-
-        st.markdown("### Anonymous School Records")
-
-        safe_records = filtered.drop(
-            columns=[
-                "school_id",
-                "school_name",
-                "necta_centre_code"
-            ],
-            errors="ignore"
+        st.plotly_chart(
+            fig,
+            use_container_width=True
         )
 
-        st.dataframe(
-            safe_records,
-            use_container_width=True,
-            hide_index=True
-        )
-
-    else:
-
-        st.warning(
-            "No records match the selected filters."
-        )
+    st.info(
+        "All figures shown on this platform are generated "
+        "from synthetic demonstration data. They should not "
+        "be interpreted as verified school performance."
+    )
 
 
 # =========================================================
-# 12. PREDICTION STUDIO
+# 10. SCHOOL ANALYTICS
+# =========================================================
+
+elif page == "School Analytics":
+
+    st.markdown(
+        '<div class="section-title">School Analytics</div>',
+        unsafe_allow_html=True
+    )
+
+    selected_school = st.selectbox(
+        "Select a school",
+        df["school_label"].tolist()
+    )
+
+    school_data = df[
+        df["school_label"] == selected_school
+    ].iloc[0]
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        metric_card(
+            "Selected School",
+            selected_school,
+            "Anonymous identifier"
+        )
+
+    with col2:
+        metric_card(
+            "Implementation Score",
+            f"{school_data['implementation_score']:.1f}",
+            "Synthetic score"
+        )
+
+    with col3:
+
+        level = school_data.get(
+            "implementation_level",
+            "Not available"
+        )
+
+        metric_card(
+            "Implementation Level",
+            clean_level(level),
+            "Dataset classification"
+        )
+
+    st.markdown("### School Assessment Profile")
+
+    profile = pd.DataFrame({
+        "Assessment Factor": [
+            FACTOR_LABELS[x] for x in FACTORS
+        ],
+        "Score": [
+            float(school_data[x]) for x in FACTORS
+        ]
+    })
+
+    fig = px.bar(
+        profile,
+        x="Assessment Factor",
+        y="Score",
+        color="Assessment Factor",
+        text_auto=".1f"
+    )
+
+    fig.update_layout(
+        template="plotly_white",
+        height=420,
+        showlegend=False,
+        yaxis_range=[0, 100]
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.markdown("### Factor Comparison")
+
+    fig = go.Figure()
+
+    fig.add_trace(
+        go.Scatterpolar(
+            r=[
+                float(school_data[x])
+                for x in FACTORS
+            ],
+            theta=[
+                FACTOR_LABELS[x] for x in FACTORS
+            ],
+            fill="toself",
+            name=selected_school
+        )
+    )
+
+    fig.update_layout(
+        polar=dict(
+            radialaxis=dict(
+                visible=True,
+                range=[0, 100]
+            )
+        ),
+        showlegend=False,
+        height=450
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+
+# =========================================================
+# 11. PREDICTION STUDIO
 # =========================================================
 
 elif page == "Prediction Studio":
 
-    st.markdown("## Prediction Studio")
-
-    st.caption(
-        "Explore school-level machine learning predictions."
+    st.markdown(
+        '<div class="section-title">Prediction Studio</div>',
+        unsafe_allow_html=True
     )
 
-    st.markdown("""
-    <div class="panel">
-        <div class="panel-title">
-            01 — Select a School
-        </div>
-        <p>
-            Select an anonymous school label. Its existing
-            assessment scores will automatically load from
-            the dataset.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    selected_school = st.selectbox(
-        "Choose school",
-        school_options,
-        key="prediction_school"
+    st.write(
+        "Select a school to load its demonstration assessment "
+        "values, or enter your own factor scores."
     )
 
-    selected_index = school_options.index(
-        selected_school
-    )
+    if model is None:
 
-    selected_row = df.iloc[selected_index]
-
-    st.success(
-        f"{selected_school} selected successfully."
-    )
-
-    st.markdown("### 02 — Assessment Indicators")
-
-    st.caption(
-        "The values below are pre-filled from the selected "
-        "dataset record. You may adjust them before prediction."
-    )
-
-    with st.form("school_prediction_form"):
-
-        left, right = st.columns(2)
-
-        with left:
-
-            teacher = st.slider(
-                "Teacher Preparedness",
-                0,
-                100,
-                safe_score(
-                    selected_row["teacher_preparedness"]
-                ),
-                key=f"teacher_{selected_index}"
-            )
-
-            materials = st.slider(
-                "Learning Materials",
-                0,
-                100,
-                safe_score(
-                    selected_row["learning_materials"]
-                ),
-                key=f"materials_{selected_index}"
-            )
-
-            infrastructure = st.slider(
-                "School Infrastructure",
-                0,
-                100,
-                safe_score(
-                    selected_row["school_infrastructure"]
-                ),
-                key=f"infrastructure_{selected_index}"
-            )
-
-        with right:
-
-            management = st.slider(
-                "School Management",
-                0,
-                100,
-                safe_score(
-                    selected_row["school_management"]
-                ),
-                key=f"management_{selected_index}"
-            )
-
-            supervision = st.slider(
-                "Educational Supervision",
-                0,
-                100,
-                safe_score(
-                    selected_row["educational_supervision"]
-                ),
-                key=f"supervision_{selected_index}"
-            )
-
-        submitted = st.form_submit_button(
-            "🚀 GENERATE SCHOOL PREDICTION",
-            use_container_width=True
+        st.error(
+            "The prediction model could not be loaded. "
+            "Please check that the model file exists at:"
         )
 
-    if submitted:
+        st.code(str(MODEL_PATH))
 
-        input_data = pd.DataFrame(
-            [{
-                "teacher_preparedness": teacher,
-                "learning_materials": materials,
-                "school_infrastructure": infrastructure,
-                "school_management": management,
-                "educational_supervision": supervision
-            }],
-            columns=factors
+        if model_error:
+            st.code(model_error)
+
+    else:
+
+        selected_school = st.selectbox(
+            "Choose a school record",
+            df["school_label"].tolist(),
+            key="prediction_school"
         )
 
-        try:
+        selected_row = df[
+            df["school_label"] == selected_school
+        ].iloc[0]
 
-            prediction = model.predict(input_data)[0]
+        st.markdown("### Assessment Factors")
 
-            st.divider()
+        with st.form("prediction_form"):
 
-            st.markdown("## 03 — Prediction Results")
+            col1, col2 = st.columns(2)
 
-            st.markdown(
-                f"### Assessment result: {selected_school}"
-            )
+            input_values = {}
 
-            st.success(
-                f"Predicted Implementation Level: {prediction}"
-            )
+            for index, factor in enumerate(FACTORS):
 
-            if hasattr(model, "predict_proba"):
-
-                probabilities = model.predict_proba(
-                    input_data
-                )[0]
-
-                probability_df = pd.DataFrame({
-                    "Implementation Level": model.classes_,
-                    "Probability (%)": probabilities * 100
-                })
-
-                st.markdown(
-                    "### Prediction Probability Profile"
+                default_value = float(
+                    np.clip(
+                        selected_row[factor],
+                        0,
+                        100
+                    )
                 )
 
+                if index % 2 == 0:
+                    with col1:
+                        input_values[factor] = st.slider(
+                            FACTOR_LABELS[factor],
+                            min_value=0.0,
+                            max_value=100.0,
+                            value=default_value,
+                            step=1.0,
+                            key=f"input_{factor}"
+                        )
+                else:
+                    with col2:
+                        input_values[factor] = st.slider(
+                            FACTOR_LABELS[factor],
+                            min_value=0.0,
+                            max_value=100.0,
+                            value=default_value,
+                            step=1.0,
+                            key=f"input_{factor}"
+                        )
+
+            submitted = st.form_submit_button(
+                "Generate Prediction",
+                use_container_width=True
+            )
+
+        if submitted:
+
+            input_df = pd.DataFrame(
+                [[input_values[x] for x in FACTORS]],
+                columns=FACTORS
+            )
+
+            try:
+
+                prediction = model.predict(input_df)[0]
+
+                st.markdown("### Prediction Result")
+
+                st.success(
+                    "Prediction generated successfully."
+                )
+
+                st.markdown(
+                    f"""
+                    <div class="info-card">
+                        <div class="metric-label">
+                            Predicted Implementation Category
+                        </div>
+                        <div class="metric-value">
+                            {format_prediction(prediction)}
+                        </div>
+                        <div class="metric-note">
+                            Model-generated result based on entered factors
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                if hasattr(model, "predict_proba"):
+
+                    probabilities = model.predict_proba(
+                        input_df
+                    )[0]
+
+                    classes = model.classes_
+
+                    probability_df = pd.DataFrame({
+                        "Predicted Category": [
+                            format_prediction(x) for x in classes
+                        ],
+                        "Probability": probabilities * 100
+                    })
+
+                    fig = px.bar(
+                        probability_df,
+                        x="Predicted Category",
+                        y="Probability",
+                        color="Probability",
+                        color_continuous_scale="Blues",
+                        text_auto=".1f"
+                    )
+
+                    fig.update_layout(
+                        template="plotly_white",
+                        yaxis_title="Probability (%)",
+                        height=350,
+                        yaxis_range=[0, 100]
+                    )
+
+                    st.markdown(
+                        "### Prediction Probability"
+                    )
+
+                    st.plotly_chart(
+                        fig,
+                        use_container_width=True
+                    )
+
+                st.markdown("### Submitted Assessment Profile")
+
+                result_profile = pd.DataFrame({
+                    "Factor": [
+                        FACTOR_LABELS[x] for x in FACTORS
+                    ],
+                    "Score": [
+                        input_values[x] for x in FACTORS
+                    ]
+                })
+
                 fig = px.bar(
-                    probability_df,
-                    x="Implementation Level",
-                    y="Probability (%)",
-                    color="Implementation Level",
-                    template="plotly_white"
+                    result_profile,
+                    x="Factor",
+                    y="Score",
+                    color="Factor"
                 )
 
                 fig.update_layout(
+                    template="plotly_white",
+                    height=350,
                     showlegend=False,
                     yaxis_range=[0, 100]
                 )
@@ -868,24 +833,26 @@ elif page == "Prediction Studio":
                     use_container_width=True
                 )
 
-            else:
-
-                st.info(
-                    "The loaded model does not expose "
-                    "prediction probabilities."
+                st.warning(
+                    "This is a model-generated demonstration "
+                    "prediction using synthetic data. It is not "
+                    "an official assessment or verified conclusion "
+                    "about any real school."
                 )
 
-            st.markdown("### Assessment Profile")
+            except Exception as error:
 
-            profile = pd.DataFrame({
-                "Assessment Factor": [
-                    factor_labels[x]
-                    for x in factors
-                ],
-                "Score": [
-                    teacher,
-                    materials,
-                    infrastructure,
-                    management,
-                    supervision
-     
+                st.error(
+                    "Prediction could not be generated."
+                )
+
+                st.exception(error)
+
+
+# =========================================================
+# 12. EDUCATION GALLERY
+# =========================================================
+
+elif page == "Education Gallery":
+
+    st.m
