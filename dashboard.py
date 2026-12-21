@@ -99,8 +99,8 @@ st.markdown("""
 .stApp {
     background:
         linear-gradient(
-            rgba(247,250,255,0.91),
-            rgba(247,250,255,0.94)
+            rgba(247,250,255,0.92),
+            rgba(247,250,255,0.95)
         ),
         url("https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1800");
 
@@ -178,7 +178,7 @@ st.markdown("""
 }
 
 .metric-card {
-    background: rgba(255,255,255,0.95);
+    background: rgba(255,255,255,0.96);
     padding: 20px;
     border-radius: 15px;
     border: 1px solid #e1e8f0;
@@ -199,14 +199,6 @@ st.markdown("""
     margin-top: 8px;
 }
 
-.info-card {
-    background: rgba(255,255,255,0.95);
-    padding: 22px;
-    border-radius: 15px;
-    border: 1px solid #e1e8f0;
-    margin-bottom: 15px;
-}
-
 .footer {
     text-align: center;
     color: #64748b;
@@ -222,6 +214,7 @@ div[data-testid="stForm"] {
 
 </style>
 """, unsafe_allow_html=True)
+
 
 # =========================================================
 # 5. HELPER FUNCTIONS
@@ -263,7 +256,10 @@ def format_prediction(value):
 def load_data():
 
     if not DATA_PATH.exists():
-        st.error("Dataset file was not found. Check the data/processed folder.")
+        st.error(
+            "Dataset file was not found. "
+            "Check the data/processed folder."
+        )
         st.stop()
 
     data = pd.read_csv(DATA_PATH)
@@ -318,92 +314,64 @@ def load_model():
 
 def landing_page():
 
-    st.markdown(
-        """
-        <div class="landing">
-            <div style="font-size:55px;">🎓</div>
+    st.markdown("""
+    <div class="landing">
+        <div style="font-size:55px;">🎓</div>
 
-            <h1>
-                CIPS
-            </h1>
+        <h1>CIPS</h1>
 
-            <h2 style="color:white;">
-                Curriculum Implementation
-                Prediction System
-            </h2>
+        <h2 style="color:white;">
+            Curriculum Implementation
+            Prediction System
+        </h2>
 
-            <p>
-                Transforming Education Through
-                Data Science and Artificial Intelligence.
-            </p>
+        <p>
+            Transforming Education Through
+            Data Science and Artificial Intelligence.
+        </p>
 
-            <p>
-                An intelligent education analytics platform
-                designed to explore curriculum implementation
-                indicators and support evidence-informed
-                educational decisions.
-            </p>
+        <p>
+            An intelligent education analytics platform
+            designed to explore curriculum implementation
+            indicators and support evidence-informed
+            educational decisions.
+        </p>
 
-            <p>
-                <b>Founder & Developer: Enzi Jasper</b>
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+        <p><b>Founder & Developer: Enzi Jasper</b></p>
+    </div>
+    """, unsafe_allow_html=True)
 
     st.write("")
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.markdown(
-            """
-            <div class="info-card">
-                <h3>📊 Education Analytics</h3>
-                <p>
-                Explore education indicators through
-                interactive data visualisations.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        with st.container(border=True):
+            st.subheader("📊 Education Analytics")
+            st.write(
+                "Explore education indicators through "
+                "interactive data visualisations."
+            )
 
     with col2:
-        st.markdown(
-            """
-            <div class="info-card">
-                <h3>🤖 Machine Learning</h3>
-                <p>
-                Demonstrate predictive analytics
-                using machine learning technology.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        with st.container(border=True):
+            st.subheader("🤖 Machine Learning")
+            st.write(
+                "Demonstrate predictive analytics "
+                "using machine learning technology."
+            )
 
     with col3:
-        st.markdown(
-            """
-            <div class="info-card">
-                <h3>🎓 Curriculum Insights</h3>
-                <p>
-                Explore factors associated with
-                curriculum implementation.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        with st.container(border=True):
+            st.subheader("🎓 Curriculum Insights")
+            st.write(
+                "Explore factors associated with "
+                "curriculum implementation."
+            )
 
-    st.markdown("---")
+    st.divider()
 
-    st.markdown(
-        '<div class="section-title">Explore the CIPS Platform</div>',
-        unsafe_allow_html=True
-    )
+    st.subheader("Explore the CIPS Platform")
 
     st.write(
         "Enter the intelligence platform to explore its "
@@ -417,33 +385,49 @@ def landing_page():
         use_container_width=True
     )
 
-    st.markdown("---")
+    st.divider()
 
-    st.markdown(
-        """
-        <div class="info-card">
-            <h3>Our Vision</h3>
-            <p>
-            To demonstrate how education data science and
-            artificial intelligence can support better
-            understanding of curriculum implementation.
-            </p>
+    # FIXED: OUR VISION AND FOUNDER SECTION
 
-            <h3>Founder & Developer</h3>
-            <h2 style="color:#102e59;">Enzi Jasper</h2>
+    vision_col, founder_col = st.columns([1.15, 1])
 
-            <p>
-            <i>
-            Designed and developed with a passion for
-            Education Data Science and Artificial Intelligence.
-            </i>
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    with vision_col:
 
-    st.caption(
+        with st.container(border=True):
+
+            st.subheader("🌍 Our Vision")
+
+            st.write(
+                "To demonstrate how education data science "
+                "and artificial intelligence can support a "
+                "better understanding of curriculum implementation."
+            )
+
+            st.caption(
+                "Evidence • Innovation • Educational Insight"
+            )
+
+    with founder_col:
+
+        with st.container(border=True):
+
+            st.subheader("👨‍💻 Founder & Developer")
+
+            st.markdown("## Enzi Jasper")
+
+            st.write(
+                "Founder and Developer of the CIPS "
+                "Intelligence Platform."
+            )
+
+            st.info(
+                "Designed and developed with a passion for "
+                "Education Data Science and Artificial Intelligence."
+            )
+
+    st.write("")
+
+    st.warning(
         "CIPS currently uses synthetic demonstration data. "
         "It does not represent verified real-world school performance."
     )
@@ -453,22 +437,17 @@ def landing_page():
 # 7. MAIN APPLICATION
 # =========================================================
 
-# HOME PAGE DOES NOT NEED TO LOAD THE DATASET OR MODEL
-
 if st.session_state.page == "Home":
 
     with st.sidebar:
 
-        st.markdown(
-            """
-            <div style="text-align:center;padding:20px 5px;">
-                <div style="font-size:48px;">🎓</div>
-                <h2 style="margin:0;">CIPS</h2>
-                <p style="font-size:12px;">INTELLIGENCE PLATFORM</p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div style="text-align:center;padding:20px 5px;">
+            <div style="font-size:48px;">🎓</div>
+            <h2 style="margin:0;">CIPS</h2>
+            <p style="font-size:12px;">INTELLIGENCE PLATFORM</p>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.divider()
 
@@ -504,16 +483,13 @@ else:
 
     with st.sidebar:
 
-        st.markdown(
-            """
-            <div style="text-align:center;padding:20px 5px;">
-                <div style="font-size:48px;">🎓</div>
-                <h2 style="margin:0;">CIPS</h2>
-                <p style="font-size:12px;">INTELLIGENCE PLATFORM</p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div style="text-align:center;padding:20px 5px;">
+            <div style="font-size:48px;">🎓</div>
+            <h2 style="margin:0;">CIPS</h2>
+            <p style="font-size:12px;">INTELLIGENCE PLATFORM</p>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.divider()
 
@@ -560,24 +536,25 @@ else:
     # 10. DASHBOARD HERO
     # =====================================================
 
-    st.markdown(
-        """
-        <div class="hero">
-            <h1>Curriculum Implementation Prediction System</h1>
-            <p>
+    st.markdown("""
+    <div class="hero">
+        <h1>Curriculum Implementation Prediction System</h1>
+
+        <p>
             An intelligent education analytics platform
             for exploring curriculum implementation indicators.
-            </p>
-            <hr style="border-color:rgba(255,255,255,0.25);">
-            <p><b>Founder & Developer:</b> Enzi Jasper</p>
-            <p><i>
+        </p>
+
+        <hr style="border-color:rgba(255,255,255,0.25);">
+
+        <p><b>Founder & Developer:</b> Enzi Jasper</p>
+
+        <p><i>
             Designed and developed with a passion for Education
             Data Science and Artificial Intelligence.
-            </i></p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+        </i></p>
+    </div>
+    """, unsafe_allow_html=True)
 
     # =====================================================
     # 11. EXECUTIVE OVERVIEW
@@ -585,10 +562,7 @@ else:
 
     if page == "Executive Overview":
 
-        st.markdown(
-            '<div class="section-title">Executive Overview</div>',
-            unsafe_allow_html=True
-        )
+        st.subheader("Executive Overview")
 
         st.write(
             "Explore the available indicators and the overall dataset."
@@ -614,7 +588,7 @@ else:
                 "Ready" if model is not None else "Unavailable"
             )
 
-        st.markdown("---")
+        st.divider()
 
         left, right = st.columns(2)
 
@@ -709,10 +683,7 @@ else:
 
     elif page == "School Analytics":
 
-        st.markdown(
-            '<div class="section-title">School Analytics</div>',
-            unsafe_allow_html=True
-        )
+        st.subheader("School Analytics")
 
         selected_school = st.selectbox(
             "Select School",
@@ -803,10 +774,7 @@ else:
 
     elif page == "Prediction Studio":
 
-        st.markdown(
-            '<div class="section-title">Prediction Studio</div>',
-            unsafe_allow_html=True
-        )
+        st.subheader("Prediction Studio")
 
         st.write(
             "Adjust the education indicators to explore a model prediction."
@@ -878,7 +846,8 @@ else:
                         prediction_input
                     )[0]
 
-                    st.markdown("---")
+                    st.divider()
+
                     st.markdown("### Prediction Result")
 
                     st.success(
@@ -934,10 +903,7 @@ else:
 
     elif page == "Education Gallery":
 
-        st.markdown(
-            '<div class="section-title">Education Gallery</div>',
-            unsafe_allow_html=True
-        )
+        st.subheader("Education Gallery")
 
         st.write(
             "Visual inspiration from classrooms, learning resources, "
@@ -980,10 +946,7 @@ else:
 
     elif page == "Data Explorer":
 
-        st.markdown(
-            '<div class="section-title">Data Explorer</div>',
-            unsafe_allow_html=True
-        )
+        st.subheader("Data Explorer")
 
         st.write(
             "Explore the anonymised dataset used by the platform."
@@ -1099,16 +1062,13 @@ else:
     # 17. DASHBOARD FOOTER
     # =====================================================
 
-    st.markdown(
-        """
-        <div class="footer">
-            <hr>
-            <b>CIPS | Intelligence Platform</b><br>
-            Founder & Developer: Enzi Jasper<br>
-            Designed and developed with a passion for Education
-            Data Science and Artificial Intelligence.<br><br>
-            © 2026 CIPS. All rights reserved.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <div class="footer">
+        <hr>
+        <b>CIPS | Intelligence Platform</b><br>
+        Founder & Developer: Enzi Jasper<br>
+        Designed and developed with a passion for Education
+        Data Science and Artificial Intelligence.<br><br>
+        © 2026 CIPS. All rights reserved.
+    </div>
+    """, unsafe_allow_html=True)
