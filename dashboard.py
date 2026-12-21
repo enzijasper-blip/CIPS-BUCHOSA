@@ -134,10 +134,6 @@ div[data-testid="stMetric"] {
     min-height: 43px;
 }
 
-.stSelectbox, .stMultiSelect {
-    border-radius: 10px;
-}
-
 .footer {
     text-align: center;
     padding: 25px 10px;
@@ -149,7 +145,6 @@ div[data-testid="stMetric"] {
 div[data-testid="stAlert"] {
     border-radius: 12px;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -162,11 +157,11 @@ MODEL_PATH = Path("models/random_forest_model.pkl")
 DATA_PATH = Path("data/processed/CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv")
 
 if not MODEL_PATH.exists():
-    st.error("Prediction model was not found.")
+    st.error("Prediction model was not found. Check the model file path.")
     st.stop()
 
 if not DATA_PATH.exists():
-    st.error("Dataset was not found.")
+    st.error("Dataset was not found. Check the dataset file path.")
     st.stop()
 
 
@@ -180,8 +175,12 @@ def load_data(path):
     return pd.read_csv(path)
 
 
-model = load_model(str(MODEL_PATH))
-df = load_data(str(DATA_PATH))
+try:
+    model = load_model(str(MODEL_PATH))
+    df = load_data(str(DATA_PATH))
+except Exception as error:
+    st.error(f"Could not load the model or dataset: {error}")
+    st.stop()
 
 
 # =====================================================
@@ -199,7 +198,7 @@ factors = [
 factor_labels = {
     "teacher_preparedness": "Teacher Preparedness",
     "learning_materials": "Learning Materials",
-    "school_infrastructure": "Infrastructure",
+    "school_infrastructure": "School Infrastructure",
     "school_management": "School Management",
     "educational_supervision": "Educational Supervision"
 }
@@ -217,9 +216,13 @@ if missing_columns:
     st.error(f"Dataset is missing required columns: {missing_columns}")
     st.stop()
 
+if df.empty:
+    st.error("The dataset contains no records.")
+    st.stop()
+
 
 def school_label(number):
-    """Generate anonymous labels: A...Z, AA, AB..."""
+    """Generate anonymous labels: School A, B, C ... AA, AB."""
     result = ""
     while number:
         number, remainder = divmod(number - 1, 26)
@@ -234,7 +237,6 @@ def safe_score(value):
     return max(0, min(100, int(round(float(value)))))
 
 
-# Create anonymous labels without modifying the original dataset.
 school_options = [
     school_label(i + 1) for i in range(len(df))
 ]
@@ -242,7 +244,6 @@ school_options = [
 display_df = df.copy()
 display_df["School"] = school_options
 
-# Remove identifying fields from all dashboard displays.
 display_df = display_df.drop(
     columns=[
         "school_id",
@@ -251,6 +252,12 @@ display_df = display_df.drop(
     ],
     errors="ignore"
 )
+
+# Put anonymous School label first.
+display_columns = ["School"] + [
+    col for col in display_df.columns if col != "School"
+]
+display_df = display_df[display_columns]
 
 
 # =====================================================
@@ -271,8 +278,7 @@ pages = [
 
 page = st.sidebar.radio(
     "NAVIGATION",
-    pages,
-    label_visibility="visible"
+    pages
 )
 
 st.sidebar.divider()
@@ -280,12 +286,12 @@ st.sidebar.divider()
 st.sidebar.markdown("### PLATFORM STATUS")
 st.sidebar.success("System Online")
 st.sidebar.info("Dataset: Synthetic")
-st.sidebar.caption("CIPS | Version 3.0")
+st.sidebar.caption("CIPS | Version 3.1")
 
 st.sidebar.divider()
 st.sidebar.markdown("### CORE TECHNOLOGIES")
 st.sidebar.caption("Python • Streamlit • Pandas")
-st.sidebar.caption("Scikit-learn • Machine Learning")
+st.sidebar.caption("Scikit-learn • Plotly")
 
 
 # =====================================================
@@ -311,7 +317,9 @@ st.markdown("""
 if page == "Executive Overview":
 
     st.markdown("## Executive Overview")
-    st.caption("A consolidated view of curriculum implementation indicators.")
+    st.caption(
+        "A consolidated view of curriculum implementation indicators."
+    )
 
     total_schools = len(df)
     average_score = df["implementation_score"].mean()
@@ -366,10 +374,12 @@ if page == "Executive Overview":
             color="Implementation Level",
             template="plotly_white"
         )
+
         fig.update_layout(
             showlegend=False,
             margin=dict(l=10, r=10, t=20, b=10)
         )
+
         st.plotly_chart(fig, use_container_width=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -378,7 +388,10 @@ if page == "Executive Overview":
         st.markdown("**Assessment Factor Performance**")
 
         averages = df[factors].mean().rename(index=factor_labels)
-        factor_df = averages.rename_axis("Factor").reset_index(name="Average Score")
+        factor_df = (
+            averages.rename_axis("Factor")
+            .reset_index(name="Average Score")
+        )
 
         fig = px.bar(
             factor_df,
@@ -387,10 +400,12 @@ if page == "Executive Overview":
             orientation="h",
             template="plotly_white"
         )
+
         fig.update_layout(
             margin=dict(l=10, r=10, t=20, b=10),
             xaxis_range=[0, 100]
         )
+
         st.plotly_chart(fig, use_container_width=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -410,7 +425,11 @@ if page == "Executive Overview":
             "School": "School"
         }
     )
-    fig.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+
+    fig.update_layout(
+        margin=dict(l=10, r=10, t=20, b=10)
+    )
+
     st.plotly_chart(fig, use_container_width=True)
 
     st.info(
@@ -604,7 +623,6 @@ elif page == "Prediction Studio":
 
             st.divider()
             st.markdown("## 03 — Prediction Results")
-
             st.markdown(f"### Assessment result: {selected_school}")
 
             st.success(
@@ -627,8 +645,7 @@ elif page == "Prediction Studio":
                     x="Implementation Level",
                     y="Probability (%)",
                     color="Implementation Level",
-                    template="plotly_white",
-                    text_auto=".1f"
+                    template="plotly_white"
                 )
 
                 fig.update_layout(
@@ -668,6 +685,7 @@ elif page == "Prediction Studio":
             )
 
             fig.update_layout(xaxis_range=[0, 100])
+
             st.plotly_chart(fig, use_container_width=True)
 
             report = pd.DataFrame({
@@ -766,11 +784,4 @@ elif page == "About the System":
     explore curriculum implementation indicators through
     interactive analytics and machine learning.
 
-    ### Strategic Objectives
-
-    - Analyse curriculum implementation indicators.
-    - Explore factors associated with implementation.
-    - Generate machine learning predictions.
-    - Support evidence-informed education planning.
-    - Present analytical finding
-    plotly
+    ### Strategic O
