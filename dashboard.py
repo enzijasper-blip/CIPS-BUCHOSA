@@ -1,986 +1,401 @@
 
 import streamlit as st
 import pandas as pd
-import numpy as np
-import plotly.express as px
-import plotly.graph_objects as go
-import joblib
 import os
-
-from sklearn.ensemble import RandomForestClassifier
+import joblib
+import plotly.express as px
+from PIL import Image
 
 # =====================================================
-# 1. PAGE CONFIGURATION
+# CIPS-BUCHOSA | CURRICULUM IMPLEMENTATION PREDICTION
+# Founder & Developer: Enzi Jasper Enzi Mbwambo
 # =====================================================
 
 st.set_page_config(
-    page_title="CIPS | Curriculum Implementation Prediction System",
-    page_icon="🎓",
+    page_title="CIPS-BUCHOSA",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# =====================================================
-# 2. CONSTANTS
-# =====================================================
+# -------------------- BRAND COLORS --------------------
+NAVY = "#101B36"
+BLUE = "#176B87"
+TEAL = "#18A999"
+GOLD = "#F4B942"
+LIGHT = "#F4F7FB"
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-DATA_PATH = os.path.join(
-    BASE_DIR,
-    "data",
-    "processed",
-    "CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv"
-)
-
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "random_forest_model.pkl"
-)
-
-FEATURES = [
-    "teacher_preparedness",
-    "learning_materials",
-    "school_infrastructure",
-    "school_management",
-    "educational_supervision"
-]
-
-TARGET = "implementation_level"
-
-FACTOR_LABELS = {
-    "teacher_preparedness": "Teacher Preparedness",
-    "learning_materials": "Learning Materials",
-    "school_infrastructure": "School Infrastructure",
-    "school_management": "School Management",
-    "educational_supervision": "Educational Supervision"
-}
-
-COLORS = {
-    "navy": "#102B46",
-    "blue": "#20547A",
-    "cyan": "#60C5FF",
-    "background": "#F4F7FB"
-}
-
-# =====================================================
-# 3. SESSION STATE
-# =====================================================
-
-if "page" not in st.session_state:
-    st.session_state.page = "Home"
-
-if "menu_open" not in st.session_state:
-    st.session_state.menu_open = False
-
-# =====================================================
-# 4. CUSTOM CSS
-# =====================================================
-
+# -------------------- CSS --------------------
 st.markdown("""
 <style>
-
 .stApp {
-    background: #F4F7FB;
+    background-color: #F4F7FB;
+    color: #101B36;
 }
-
-.block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-    max-width: 1450px;
-}
-
 header[data-testid="stHeader"] {
     background: transparent;
 }
-
-#MainMenu {
+#MainMenu, footer {
     visibility: hidden;
 }
-
+.hero {
+    background: linear-gradient(125deg, #101B36, #176B87, #18A999);
+    padding: 65px 45px;
+    border-radius: 22px;
+    color: white;
+    margin-top: 15px;
+    margin-bottom: 25px;
+}
+.hero h1 {
+    font-size: 48px;
+    font-weight: 850;
+    color: white;
+}
+.hero h2 {
+    color: #F4B942;
+    font-size: 26px;
+}
+.hero p {
+    color: #E7F2FA;
+    font-size: 17px;
+}
+.section-title {
+    color: #101B36;
+    font-weight: 800;
+}
+.metric-card {
+    background: white;
+    border-left: 5px solid #18A999;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.06);
+}
+.gallery-card {
+    background: white;
+    border-radius: 15px;
+    padding: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.07);
+}
 footer {
     visibility: hidden;
 }
-
-/* Main header */
-
-.cips-header {
-    background: linear-gradient(120deg, #102B46, #20547A);
-    padding: 24px;
-    border-radius: 15px;
-    color: white;
-    margin-bottom: 20px;
-}
-
-.cips-header h1 {
-    color: white;
-    font-size: 32px;
-    margin-bottom: 5px;
-}
-
-.cips-header p {
-    color: #C8E5F8;
-    margin: 0;
-}
-
-/* Landing hero */
-
-.hero {
-    background: linear-gradient(120deg, #102B46, #20547A);
-    padding: 45px 35px;
-    border-radius: 18px;
-    color: white;
-    margin-bottom: 25px;
-}
-
-.hero h1 {
-    color: white;
-    font-size: 38px;
-    line-height: 1.2;
-}
-
-.hero p {
-    color: #D5E8F5;
-    font-size: 17px;
-}
-
-/* Cards */
-
-.info-card {
-    background: white;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #E1E8F0;
-    min-height: 135px;
-    margin-bottom: 12px;
-}
-
-.info-card h3 {
-    color: #102B46;
-    margin-bottom: 8px;
-}
-
-.info-card p {
-    color: #64748B;
-    font-size: 14px;
-}
-
-/* Navigation panel */
-
-.nav-panel {
-    background: #102B46;
-    padding: 20px;
-    border-radius: 14px;
-    margin-bottom: 20px;
-}
-
-.nav-title {
-    color: #60C5FF;
-    font-size: 20px;
-    font-weight: bold;
-    margin-bottom: 12px;
-}
-
-/* Buttons */
-
-.stButton > button {
-    border-radius: 9px;
-    font-weight: 600;
-    transition: 0.2s;
-}
-
-/* Metrics */
-
-[data-testid="stMetric"] {
-    background: white;
-    padding: 17px;
-    border-radius: 12px;
-    border: 1px solid #E1E8F0;
-}
-
-/* Footer */
-
-.cips-footer {
-    text-align: center;
-    color: #64748B;
-    padding: 25px;
-    border-top: 1px solid #E1E8F0;
-    margin-top: 40px;
-    font-size: 13px;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
-# =====================================================
-# 5. LOAD DATA
-# =====================================================
+# -------------------- FILE PATHS --------------------
+DATA_PATH = "data/processed/CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv"
+MODEL_PATH = "models/random_forest_model.pkl"
 
+# -------------------- DATA LOADING --------------------
 @st.cache_data
 def load_data():
-
-    if not os.path.exists(DATA_PATH):
-        return None
-
-    data = pd.read_csv(DATA_PATH)
-
-    required = FEATURES + [
-        "school_id",
-        "school_name",
-        TARGET
-    ]
-
-    missing = [
-        col for col in required
-        if col not in data.columns
-    ]
-
-    if missing:
-        raise ValueError(
-            f"Missing dataset columns: {missing}"
-        )
-
-    for col in FEATURES:
-        data[col] = pd.to_numeric(
-            data[col], errors="coerce"
-        )
-
-    data = data.dropna(
-        subset=FEATURES + [TARGET]
-    )
-
-    return data
-
-
-try:
-    df = load_data()
-except Exception as error:
-    st.error(f"Dataset error: {error}")
-    st.stop()
-
-if df is None:
-    st.error(
-        "Dataset not found. Check the data/processed folder."
-    )
-    st.stop()
-
-# =====================================================
-# 6. MACHINE LEARNING MODEL
-# =====================================================
+    if os.path.exists(DATA_PATH):
+        return pd.read_csv(DATA_PATH)
+    return pd.DataFrame()
 
 @st.cache_resource
-def load_model(data):
-
-    # First try the existing saved model.
+def load_model():
     if os.path.exists(MODEL_PATH):
+        return joblib.load(MODEL_PATH)
+    return None
 
-        try:
-            saved_model = joblib.load(MODEL_PATH)
+df = load_data()
+model = load_model()
 
-            saved_model.predict(
-                data[FEATURES].iloc[:1]
-            )
+# -------------------- SESSION STATE --------------------
+if "page" not in st.session_state:
+    st.session_state.page = "Landing"
 
-            return saved_model, "Saved Random Forest Model"
+def go_to_dashboard():
+    st.session_state.page = "Home"
 
-        except Exception:
-            pass
-
-    # Fallback: train a demonstration model.
-    model = RandomForestClassifier(
-        n_estimators=200,
-        random_state=42,
-        class_weight="balanced"
-    )
-
-    model.fit(
-        data[FEATURES],
-        data[TARGET]
-    )
-
-    return model, "Demonstration Random Forest Model"
-
-
-model, model_name = load_model(df)
+def set_page(page):
+    st.session_state.page = page
 
 # =====================================================
-# 7. HAMBURGER NAVIGATION
+# LANDING PAGE — NO NAVIGATION HERE
 # =====================================================
-
-menu_items = [
-    ("Home", "Home", "🏠"),
-    ("Executive Overview", "Executive Overview", "📊"),
-    ("School Analytics", "School Analytics", "🏫"),
-    ("Prediction Studio", "Prediction Studio", "🧠"),
-    ("Data Explorer", "Data Explorer", "📁"),
-    ("Education Gallery", "Education Gallery", "🖼️"),
-    ("About CIPS", "About CIPS", "ℹ️")
-]
-
-header_left, header_middle, header_right = st.columns(
-    [1, 7, 1]
-)
-
-with header_left:
-
-    if st.button(
-        "☰",
-        key="hamburger",
-        help="Open navigation menu",
-        use_container_width=True
-    ):
-        st.session_state.menu_open = (
-            not st.session_state.menu_open
-        )
-        st.rerun()
-
-with header_middle:
-
-    st.markdown("""
-    <div class="cips-header">
-        <h1>🎓 CIPS</h1>
-        <p>Curriculum Implementation Prediction System</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with header_right:
-
-    st.markdown("""
-    <div style="text-align:right;padding-top:12px;">
-        <span style="font-size:25px;color:#102B46;">
-        CIPS
-        </span>
-    </div>
-    """, unsafe_allow_html=True)
-
-if st.session_state.menu_open:
-
-    st.markdown(
-        '<div class="nav-panel">',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<div class="nav-title">MAIN NAVIGATION</div>',
-        unsafe_allow_html=True
-    )
-
-    nav_columns = st.columns(2)
-
-    for index, (label, page, icon) in enumerate(menu_items):
-
-        with nav_columns[index % 2]:
-
-            active = st.session_state.page == page
-
-            button_label = (
-                f"✓ {icon} {label}"
-                if active
-                else f"{icon} {label}"
-            )
-
-            if st.button(
-                button_label,
-                key=f"nav_{page}",
-                use_container_width=True
-            ):
-
-                st.session_state.page = page
-                st.session_state.menu_open = False
-                st.rerun()
-
-    st.markdown(
-        '<p style="color:#C8E5F8;text-align:center;">'
-        'BUCHOSA DISTRICT | CIPS'
-        '</p></div>',
-        unsafe_allow_html=True
-    )
-
-# =====================================================
-# 8. HELPER FUNCTIONS
-# =====================================================
-
-def show_factor_chart(data):
-
-    averages = data[FEATURES].mean().reset_index()
-
-    averages.columns = ["Factor", "Score"]
-
-    averages["Factor"] = averages["Factor"].map(
-        FACTOR_LABELS
-    )
-
-    fig = px.bar(
-        averages,
-        x="Score",
-        y="Factor",
-        orientation="h",
-        title="Average Predictive Factor Scores",
-        text_auto=".1f"
-    )
-
-    fig.update_layout(
-        template="plotly_white",
-        xaxis_title="Average Score",
-        yaxis_title="",
-        xaxis_range=[0, 100]
-    )
-
-    return fig
-
-
-def show_radar(row):
-
-    labels = [
-        FACTOR_LABELS[f] for f in FEATURES
-    ]
-
-    values = [
-        float(row[f]) for f in FEATURES
-    ]
-
-    fig = go.Figure()
-
-    fig.add_trace(go.Scatterpolar(
-        r=values + [values[0]],
-        theta=labels + [labels[0]],
-        fill="toself",
-        name="School Profile"
-    ))
-
-    fig.update_layout(
-        title="School Predictive Factor Profile",
-        polar=dict(
-            radialaxis=dict(
-                visible=True,
-                range=[0, 100]
-            )
-        ),
-        template="plotly_white"
-    )
-
-    return fig
-
-
-# =====================================================
-# 9. HOME / LANDING PAGE
-# =====================================================
-
-page = st.session_state.page
-
-if page == "Home":
+if st.session_state.page == "Landing":
 
     st.markdown("""
     <div class="hero">
-        <h1>Curriculum Implementation<br>
-        Prediction System</h1>
-
-        <p>
-        Transforming Education Through Data Science.
-        </p>
-
+        <h1>CIPS-BUCHOSA</h1>
+        <h2>Curriculum Implementation Prediction System</h2>
+        <p><b>Transforming Education Through Data Science.</b></p>
         <p>
         A data-driven platform for assessing and predicting
         the implementation of Tanzania's 2023 Ordinary
         Secondary Education Curriculum.
         </p>
+        <p>Data • Analytics • Prediction • Education</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.subheader("Explore CIPS")
-
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-        st.markdown("""
-        <div class="info-card">
-            <h3>📊 Analytics</h3>
-            <p>Explore school performance and predictive
-            factor indicators.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-        if st.button("Explore Analytics", key="home_analytics",
-                     use_container_width=True):
-            st.session_state.page = "School Analytics"
-            st.rerun()
-
-    with c2:
-        st.markdown("""
-        <div class="info-card">
-            <h3>🧠 Prediction Studio</h3>
-            <p>Estimate curriculum implementation levels
-            using machine learning.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-        if st.button("Open Prediction Studio",
-                     key="home_prediction",
-                     use_container_width=True):
-            st.session_state.page = "Prediction Studio"
-            st.rerun()
-
-    with c3:
-        st.markdown("""
-        <div class="info-card">
-            <h3>📁 Data Explorer</h3>
-            <p>Inspect and download the available
-            school dataset.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-        if st.button("Explore Data", key="home_data",
-                     use_container_width=True):
-            st.session_state.page = "Data Explorer"
-            st.rerun()
-
-    st.markdown("---")
-
-    st.subheader("About the Project")
-
-    st.write("""
-    CIPS is an experimental educational Data Science
-    project focusing on the prediction and assessment of
-    curriculum implementation in Ordinary Secondary Schools
-    in Buchosa District, Mwanza Region.
-    """)
-
-    st.info(
-        "Current demonstration dataset: 24 schools. "
-        "The available records are synthetic/hypothetical, "
-        "not verified school assessment results."
-    )
-
-# =====================================================
-# 10. EXECUTIVE OVERVIEW
-# =====================================================
-
-elif page == "Executive Overview":
-
-    st.title("Executive Overview")
-
-    st.caption(
-        "Curriculum Implementation Performance Dashboard"
-    )
-
-    total_schools = df["school_id"].nunique()
-
-    average_score = (
-        df["implementation_score"].mean()
-        if "implementation_score" in df.columns
-        else np.nan
-    )
-
-    levels = df[TARGET].value_counts()
-
-    a, b, c, d = st.columns(4)
-
-    a.metric("Schools", total_schools)
-
-    b.metric(
-        "Average Implementation Score",
-        f"{average_score:.1f}" if pd.notna(average_score) else "N/A"
-    )
-
-    c.metric("High Implementation", int(levels.get("High", 0)))
-
-    d.metric("Low Implementation", int(levels.get("Low", 0)))
-
-    st.markdown("---")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        fig = px.pie(
-            df,
-            names=TARGET,
-            title="Implementation Level Distribution",
-            hole=0.45
+    left, center, right = st.columns([1, 2, 1])
+    with center:
+        st.button(
+            "🚀 EXPLORE DASHBOARD",
+            use_container_width=True,
+            type="primary",
+            on_click=go_to_dashboard
         )
 
-        st.plotly_chart(fig, use_container_width=True)
-
-    with right:
-
-        st.plotly_chart(
-            show_factor_chart(df),
-            use_container_width=True
-        )
-
-    st.warning(
-        "All statistics on this page describe the "
-        "synthetic demonstration dataset."
-    )
-
-# =====================================================
-# 11. SCHOOL ANALYTICS
-# =====================================================
-
-elif page == "School Analytics":
-
-    st.title("🏫 School Analytics")
-
-    st.write(
-        "Explore school-level curriculum implementation "
-        "and the five predictive factors."
-    )
-
-    selected_school = st.selectbox(
-        "Select School",
-        sorted(df["school_name"].unique())
-    )
-
-    school = df[
-        df["school_name"] == selected_school
-    ].iloc[0]
-
     st.markdown("---")
-
     a, b, c = st.columns(3)
 
-    a.metric("School", school["school_name"])
-    b.metric("Implementation Level", school[TARGET])
+    with a:
+        st.markdown("""
+        <div class="metric-card">
+        <h3>📊 Data Analytics</h3>
+        <p>Explore education implementation data.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-    if "implementation_score" in df.columns:
-        c.metric(
-            "Implementation Score",
-            f"{school['implementation_score']:.2f}"
-        )
+    with b:
+        st.markdown("""
+        <div class="metric-card">
+        <h3>🤖 Predictive Modelling</h3>
+        <p>Explore model-based implementation predictions.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-    left, right = st.columns(2)
-
-    with left:
-
-        st.plotly_chart(
-            show_radar(school),
-            use_container_width=True
-        )
-
-    with right:
-
-        values = pd.DataFrame({
-            "Factor": [
-                FACTOR_LABELS[f] for f in FEATURES
-            ],
-            "Score": [
-                school[f] for f in FEATURES
-            ]
-        })
-
-        fig = px.bar(
-            values,
-            x="Factor",
-            y="Score",
-            title="School Factor Assessment",
-            text_auto=".1f"
-        )
-
-        fig.update_layout(
-            template="plotly_white",
-            yaxis_range=[0, 100]
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
+    with c:
+        st.markdown("""
+        <div class="metric-card">
+        <h3>🏫 Education Insights</h3>
+        <p>Understand factors affecting curriculum implementation.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
     st.markdown("---")
+    st.markdown(
+        "<center><b>Founder & Developer: Enzi Jasper Enzi Mbwambo</b></center>",
+        unsafe_allow_html=True
+    )
+    st.stop()
 
-    st.subheader("All School Comparison")
+# =====================================================
+# DASHBOARD SIDEBAR NAVIGATION
+# =====================================================
+with st.sidebar:
+    st.markdown(f"""
+    <div style="background:{NAVY};padding:20px;border-radius:12px;">
+        <h2 style="color:white;">CIPS-BUCHOSA</h2>
+        <p style="color:#18A999;">Education Intelligence Platform</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    comparison = df[
-        ["school_name", "implementation_level"]
-        + FEATURES
+    st.markdown("### NAVIGATION")
+
+    pages = [
+        "Home",
+        "Prediction Studio",
+        "School Analytics",
+        "Data Explorer",
+        "Gallery",
+        "About"
     ]
 
-    st.dataframe(
-        comparison,
-        use_container_width=True,
-        hide_index=True
-    )
+    for page in pages:
+        if st.button(
+            page,
+            key=f"nav_{page}",
+            use_container_width=True,
+            type="primary" if st.session_state.page == page else "secondary"
+        ):
+            set_page(page)
 
-    st.warning(
-        "These school profiles are hypothetical demonstration "
-        "records, not verified assessments."
-    )
+    st.markdown("---")
+    if st.button("← Back to Landing Page", use_container_width=True):
+        set_page("Landing")
+        st.rerun()
+
+    st.markdown("---")
+    st.caption("Founder & Developer")
+    st.markdown("**Enzi Jasper Enzi Mbwambo**")
 
 # =====================================================
-# 12. PREDICTION STUDIO
+# HOME
 # =====================================================
+if st.session_state.page == "Home":
+    st.title("📊 CIPS Dashboard")
+    st.write("Curriculum Implementation Intelligence Dashboard")
 
-elif page == "Prediction Studio":
+    if not df.empty:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Available Records", len(df))
+        c2.metric("Variables", len(df.columns))
+        c3.metric("Data Source", "Project Dataset")
 
-    st.title("🧠 Prediction Studio")
+        st.subheader("Dataset Preview")
+        st.dataframe(df.head(10), use_container_width=True)
+    else:
+        st.warning("Dataset haijapatikana kwenye path iliyowekwa.")
 
-    st.write(
-        "Estimate curriculum implementation level "
-        "using five predictive factors."
-    )
+# =====================================================
+# PREDICTION STUDIO
+# =====================================================
+elif st.session_state.page == "Prediction Studio":
+    st.title("🤖 Prediction Studio")
+    st.write("Explore curriculum implementation predictions.")
 
-    st.caption(f"Model: {model_name}")
-
-    st.info(
-        "Enter assessment scores from 0 to 100. "
-        "The current model is for demonstration using "
-        "hypothetical records."
-    )
-
-    with st.form("prediction_form"):
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            teacher = st.slider(
-                "Teacher Preparedness",
-                0, 100, 60
-            )
-
-            materials = st.slider(
-                "Teaching and Learning Materials",
-                0, 100, 60
-            )
-
-            infrastructure = st.slider(
-                "School Infrastructure",
-                0, 100, 60
-            )
-
-        with col2:
-
-            management = st.slider(
-                "School Management",
-                0, 100, 60
-            )
-
-            supervision = st.slider(
-                "Educational Supervision",
-                0, 100, 60
-            )
-
-        submitted = st.form_submit_button(
-            "🔍 Predict Implementation Level",
-            use_container_width=True
+    if model is None:
+        st.warning(
+            "Model file haijapatikana. Hakuna prediction inayofanyika "
+            "mpaka model sahihi ipatikane."
+        )
+    else:
+        st.info(
+            "Model imepatikana. Ingiza taarifa kulingana na "
+            "features halisi zilizotumika wakati wa training."
         )
 
-    if submitted:
+        st.write("Model type:", type(model).__name__)
+        st.write("Expected input features:", getattr(model, "n_features_in_", "Not available"))
 
-        input_data = pd.DataFrame(
-            [[
-                teacher,
-                materials,
-                infrastructure,
-                management,
-                supervision
-            ]],
-            columns=FEATURES
+        st.warning(
+            "Prediction form inahitaji kuthibitisha majina na mpangilio "
+            "wa model features kabla ya kutabiri."
         )
 
-        try:
+# =====================================================
+# SCHOOL ANALYTICS
+# =====================================================
+elif st.session_state.page == "School Analytics":
+    st.title("🏫 School Analytics")
 
-            prediction = model.predict(input_data)[0]
+    if df.empty:
+        st.warning("Hakuna dataset iliyopatikana.")
+    else:
+        st.subheader("Data Overview")
+        st.dataframe(df.describe(include="all").T, use_container_width=True)
 
-            st.markdown("---")
-
-            st.subheader("Prediction Result")
-
-            st.success(
-                f"Predicted Implementation Level: {prediction}"
+        numeric = df.select_dtypes(include="number")
+        if not numeric.empty:
+            st.subheader("Variable Distribution")
+            selected = st.selectbox(
+                "Select variable",
+                numeric.columns.tolist()
             )
-
-            if hasattr(model, "predict_proba"):
-
-                probabilities = model.predict_proba(
-                    input_data
-                )[0]
-
-                probability_df = pd.DataFrame({
-                    "Level": model.classes_,
-                    "Probability (%)": probabilities * 100
-                })
-
-                probability_df["Probability (%)"] = (
-                    probability_df["Probability (%)"].round(2)
-                )
-
-                st.subheader("Model Class Probabilities")
-
-                st.dataframe(
-                    probability_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                fig = px.bar(
-                    probability_df,
-                    x="Level",
-                    y="Probability (%)",
-                    text_auto=".1f",
-                    title="Prediction Probability Distribution"
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True
-                )
-
-            st.warning(
-                "This is an experimental prediction based on "
-                "synthetic training data. It is not a validated "
-                "assessment of an actual school."
+            fig = px.histogram(
+                df,
+                x=selected,
+                title=f"Distribution of {selected}",
+                color_discrete_sequence=[TEAL]
             )
+            st.plotly_chart(fig, use_container_width=True)
 
-        except Exception as error:
-
-            st.error(f"Prediction error: {error}")
+            st.subheader("Correlation Analysis")
+            if len(numeric.columns) > 1:
+                corr = numeric.corr()
+                fig = px.imshow(
+                    corr,
+                    text_auto=True,
+                    color_continuous_scale="Tealgrn",
+                    title="Correlation Matrix"
+                )
+                st.plotly_chart(fig, use_container_width=True)
 
 # =====================================================
-# 13. DATA EXPLORER
+# DATA EXPLORER
 # =====================================================
+elif st.session_state.page == "Data Explorer":
+    st.title("🗂️ Data Explorer")
 
-elif page == "Data Explorer":
+    if df.empty:
+        st.warning("Dataset haijapatikana.")
+    else:
+        st.write("Dataset Records:", len(df))
+        search = st.text_input("Search records")
 
-    st.title("📁 Data Explorer")
+        if search:
+            mask = df.astype(str).apply(
+                lambda col: col.str.contains(search, case=False, na=False)
+            ).any(axis=1)
+            filtered = df[mask]
+        else:
+            filtered = df
 
-    st.write(
-        "Explore the available curriculum implementation dataset."
-    )
+        st.dataframe(filtered, use_container_width=True)
 
-    search = st.text_input(
-        "Search by school name or school ID"
-    )
+        st.download_button(
+            "⬇️ Download CSV",
+            data=filtered.to_csv(index=False).encode("utf-8"),
+            file_name="CIPS_BUCHOSA_Data.csv",
+            mime="text/csv"
+        )
 
-    filtered = df.copy()
+# =====================================================
+# GALLERY
+# =====================================================
+elif st.session_state.page == "Gallery":
+    st.title("🖼️ CIPS Gallery")
+    st.write("Education, schools and curriculum implementation.")
 
-    if search:
+    gallery_dir = "assets/gallery"
 
-        filtered = filtered[
-            filtered["school_name"].str.contains(
-                search,
-                case=False,
-                na=False
-            )
-            |
-            filtered["school_id"].str.contains(
-                search,
-                case=False,
-                na=False
-            )
+    if os.path.isdir(gallery_dir):
+        image_files = [
+            f for f in os.listdir(gallery_dir)
+            if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
         ]
 
-    level_filter = st.multiselect(
-        "Filter by Implementation Level",
-        options=sorted(df[TARGET].unique()),
-        default=sorted(df[TARGET].unique())
-    )
-
-    filtered = filtered[
-        filtered[TARGET].isin(level_filter)
-    ]
-
-    st.metric("Records Displayed", len(filtered))
-
-    st.dataframe(
-        filtered,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    csv_data = filtered.to_csv(index=False).encode("utf-8")
-
-    st.download_button(
-        "⬇️ Download Dataset CSV",
-        data=csv_data,
-        file_name="CIPS_Buchosa_Data.csv",
-        mime="text/csv"
-    )
-
-# =====================================================
-# 14. EDUCATION GALLERY
-# =====================================================
-
-elif page == "Education Gallery":
-
-    st.title("🖼️ Education Gallery")
-
-    st.write(
-        "Educational activities and curriculum "
-        "implementation documentation."
-    )
-
-    st.info(
-        "The gallery is ready for verified school photographs, "
-        "classroom activities and teaching demonstrations. "
-        "No illustrative photographs are presented as real "
-        "Buchosa school evidence."
-    )
-
-# =====================================================
-# 15. ABOUT CIPS
-# =====================================================
-
-elif page == "About CIPS":
-
-    st.title("About CIPS")
-
-    st.subheader(
-        "Curriculum Implementation Prediction System"
-    )
-
-    st.write("""
-    CIPS is an experimental Data Science and Machine Learning
-    platform designed to assess and predict the implementation
-    of the 2023 Ordinary Secondary Education Curriculum
-    in Tanzania.
-    """)
-
-    st.markdown("### Five Predictive Factors")
-
-    for factor in FEATURES:
-
-        st.write(
-            f"• {FACTOR_LABELS[factor]}"
+        if image_files:
+            cols = st.columns(3)
+            for i, filename in enumerate(image_files):
+                with cols[i % 3]:
+                    image_path = os.path.join(gallery_dir, filename)
+                    st.image(
+                        Image.open(image_path),
+                        caption=os.path.splitext(filename)[0],
+                        use_container_width=True
+                    )
+        else:
+            st.info("Weka picha zako ndani ya assets/gallery/.")
+    else:
+        st.info(
+            "Tengeneza folder assets/gallery/ kisha weka picha za shule, "
+            "madarasa, maabara na mazingira ya kujifunzia."
         )
 
-    st.markdown("### Research Location")
+# =====================================================
+# ABOUT
+# =====================================================
+elif st.session_state.page == "About":
+    st.title("ℹ️ About CIPS-BUCHOSA")
 
-    st.write(
-        "Buchosa District, Mwanza Region, Tanzania."
-    )
+    st.markdown("""
+    ### Curriculum Implementation Prediction System
 
-    st.markdown("### Technology Stack")
+    CIPS-BUCHOSA is a data-driven project focused on assessing
+    and predicting implementation of Tanzania's 2023 Ordinary
+    Secondary Education Curriculum.
 
-    st.write("""
-    - Python
-    - Streamlit
-    - Pandas
-    - NumPy
-    - Plotly
-    - Scikit-learn
-    - Random Forest Classification
+    **Five predictive factors:**
+    1. Teacher Preparedness
+    2. Teaching and Learning Materials
+    3. School Infrastructure
+    4. School Management
+    5. Supervision and Monitoring
     """)
 
-    st.markdown("### Founder & Developer")
-
-    st.write("Enzi Jasper")
-
-    st.caption(
-        "CIPS | Transforming Education Through Data Science."
-    )
+    st.markdown("---")
+    st.subheader("Founder & Developer")
+    st.title("Enzi Jasper Enzi Mbwambo")
+    st.write("Data Science | Education Analytics | Predictive Modelling")
 
 # =====================================================
-# 16. FOOTER
+# FOOTER
 # =====================================================
-
-st.markdown("""
-<div class="cips-footer">
-    <strong>CIPS</strong><br>
-    Curriculum Implementation Prediction System<br>
-    Transforming Education Through Data Science.<br>
-    Founder & Developer: Enzi Jasper<br>
-    © 2026
-</div>
-""", unsafe_allow_html=True)
+st.markdown("---")
+st.markdown(
+    f"""
+    <div style="text-align:center;color:#176B87;padding:15px;">
+        <b>CIPS-BUCHOSA</b><br>
+        Curriculum Implementation Prediction System<br>
+        Founder & Developer: <b>Enzi Jasper Enzi Mbwambo</b><br>
+        <small>Transforming Education Through Data Science.</small>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
