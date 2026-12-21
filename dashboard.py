@@ -1,17 +1,24 @@
-﻿import streamlit as st
+
+import streamlit as st
 import pandas as pd
 import joblib
 from pathlib import Path
 
+# ==========================================
 # PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
-    page_title="CIPS | Buchosa",
-    page_icon="🏫",
+    page_title="Curriculum Implementation Prediction Model | CIPS",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
+# ==========================================
 # CUSTOM CSS
+# ==========================================
+
 st.markdown("""
 <style>
 .stApp {
@@ -58,12 +65,6 @@ st.markdown("""
     font-weight: 800;
 }
 
-.section-title {
-    color: #10243A;
-    font-size: 21px;
-    font-weight: 750;
-}
-
 .footer {
     text-align: center;
     color: #64748B;
@@ -73,12 +74,17 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# ==========================================
 # LOAD MODEL AND DATA
+# ==========================================
+
 model_path = Path("models/random_forest_model.pkl")
-data_path = Path("data/processed/CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv")
+data_path = Path(
+    "data/processed/CIPS_BUCHOSA_HYPOTHETICAL_DATA.csv"
+)
 
 if not model_path.exists():
-    st.error("Random Forest model not found. Run rebuild_random_forest.py first.")
+    st.error("Random Forest model not found.")
     st.stop()
 
 model = joblib.load(model_path)
@@ -89,33 +95,59 @@ if not data_path.exists():
 
 df = pd.read_csv(data_path)
 
+# ==========================================
 # SIDEBAR
-st.sidebar.markdown("# 🏫 CIPS")
-st.sidebar.caption("CURRICULUM IMPLEMENTATION SYSTEM")
+# ==========================================
+
+st.sidebar.markdown("# 📊 CIPS")
+
+st.sidebar.caption(
+    "CURRICULUM IMPLEMENTATION PREDICTION SYSTEM"
+)
+
 st.sidebar.divider()
 
 page = st.sidebar.radio(
     "NAVIGATION",
-    ["Dashboard", "School Prediction", "Dataset Explorer", "About Project"]
+    [
+        "Dashboard",
+        "School Prediction",
+        "Dataset Explorer",
+        "About Project"
+    ]
 )
 
 st.sidebar.divider()
-st.sidebar.caption("BUCHOSA DISTRICT | MWANZA")
+
+st.sidebar.caption("EDUCATION DATA SCIENCE PROJECT")
 st.sidebar.caption("Prototype Version 1.0")
 
-# HEADER
+# ==========================================
+# MAIN HEADER
+# ==========================================
+
 st.markdown(
-    '<div class="main-title">CURRICULUM IMPLEMENTATION SYSTEM</div>',
+    '<div class="main-title">'
+    'CURRICULUM IMPLEMENTATION PREDICTION MODEL'
+    '</div>',
     unsafe_allow_html=True
 )
+
 st.markdown(
-    '<div class="subtitle">A Data-Driven Approach to Predicting Curriculum Implementation | Buchosa District, Mwanza</div>',
+    '<div class="subtitle">'
+    'A Data-Driven Machine Learning Approach to Predicting '
+    "Implementation of Tanzania's 2023 Ordinary Secondary "
+    'Education Curriculum'
+    '</div>',
     unsafe_allow_html=True
 )
 
 st.write("")
 
+# ==========================================
 # DASHBOARD PAGE
+# ==========================================
+
 if page == "Dashboard":
 
     st.markdown("### 📊 PROJECT OVERVIEW")
@@ -125,7 +157,7 @@ if page == "Dashboard":
     with c1:
         st.markdown(f"""
         <div class="kpi-card">
-            <div class="kpi-label">SCHOOLS IN DATASET</div>
+            <div class="kpi-label">SCHOOL RECORDS</div>
             <div class="kpi-value">{len(df)}</div>
         </div>
         """, unsafe_allow_html=True)
@@ -142,7 +174,9 @@ if page == "Dashboard":
         st.markdown(f"""
         <div class="kpi-card">
             <div class="kpi-label">PREDICTION CLASSES</div>
-            <div class="kpi-value">{df['implementation_level'].nunique()}</div>
+            <div class="kpi-value">
+                {df['implementation_level'].nunique()}
+            </div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -155,15 +189,19 @@ if page == "Dashboard":
         """, unsafe_allow_html=True)
 
     st.write("")
+
     left, right = st.columns(2)
 
     with left:
         st.markdown("#### Implementation Level Distribution")
+
         counts = df["implementation_level"].value_counts()
+
         st.bar_chart(counts)
 
     with right:
         st.markdown("#### Average Assessment Scores")
+
         factors = [
             "teacher_preparedness",
             "learning_materials",
@@ -171,7 +209,9 @@ if page == "Dashboard":
             "school_management",
             "educational_supervision"
         ]
+
         averages = df[factors].mean()
+
         averages.index = [
             "Teacher Preparedness",
             "Learning Materials",
@@ -179,33 +219,62 @@ if page == "Dashboard":
             "School Management",
             "Educational Supervision"
         ]
+
         st.bar_chart(averages)
 
-    st.markdown("#### 🏫 School Records")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.markdown("#### School Records")
 
-    st.info("All records currently displayed are hypothetical data for prototype development.")
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
 
-# PREDICTION PAGE
+    st.info(
+        "All records currently displayed are synthetic "
+        "data created for prototype development."
+    )
+
+# ==========================================
+# SCHOOL PREDICTION PAGE
+# ==========================================
+
 elif page == "School Prediction":
 
     st.markdown("### 🎯 SCHOOL IMPLEMENTATION PREDICTION")
+
     st.write("Enter assessment scores from 0 to 100.")
 
-    school = st.text_input("School Name", "BANGWE")
+    school = st.text_input("School Name", "")
 
     col1, col2 = st.columns(2)
 
     with col1:
-        teacher = st.slider("Teacher Preparedness", 0, 100, 70)
-        materials = st.slider("Learning Materials", 0, 100, 65)
-        infrastructure = st.slider("School Infrastructure", 0, 100, 60)
+        teacher = st.slider(
+            "Teacher Preparedness", 0, 100, 70
+        )
+
+        materials = st.slider(
+            "Learning Materials", 0, 100, 65
+        )
+
+        infrastructure = st.slider(
+            "School Infrastructure", 0, 100, 60
+        )
 
     with col2:
-        management = st.slider("School Management", 0, 100, 75)
-        supervision = st.slider("Educational Supervision", 0, 100, 70)
+        management = st.slider(
+            "School Management", 0, 100, 75
+        )
 
-    if st.button("🚀 GENERATE PREDICTION", use_container_width=True):
+        supervision = st.slider(
+            "Educational Supervision", 0, 100, 70
+        )
+
+    if st.button(
+        "🚀 GENERATE PREDICTION",
+        use_container_width=True
+    ):
 
         if not school.strip():
             st.error("Please enter a school name.")
@@ -220,14 +289,21 @@ elif page == "School Prediction":
         }])
 
         prediction = model.predict(new_data)[0]
+
         probabilities = model.predict_proba(new_data)[0]
 
         st.divider()
+
         st.markdown("### PREDICTION RESULTS")
 
-        st.success(f"Assessment processed for {school}")
+        st.success(
+            f"Assessment processed for {school}"
+        )
 
-        st.metric("Predicted Implementation Level", prediction)
+        st.metric(
+            "Predicted Implementation Level",
+            prediction
+        )
 
         probability_data = pd.DataFrame({
             "Implementation Level": model.classes_,
@@ -238,12 +314,16 @@ elif page == "School Prediction":
 
         with a:
             st.markdown("#### Prediction Probability")
+
             st.bar_chart(
-                probability_data.set_index("Implementation Level")
+                probability_data.set_index(
+                    "Implementation Level"
+                )
             )
 
         with b:
             st.markdown("#### School Assessment Profile")
+
             score_data = pd.DataFrame({
                 "Factor": [
                     "Teacher Preparedness",
@@ -260,72 +340,136 @@ elif page == "School Prediction":
                     supervision
                 ]
             })
-            st.bar_chart(score_data.set_index("Factor"))
+
+            st.bar_chart(
+                score_data.set_index("Factor")
+            )
 
         st.warning(
-            "Prototype prediction based on synthetic training data. "
-            "Not a validated assessment of this school."
+            "This prototype prediction is based on synthetic "
+            "training data. It is not a validated assessment "
+            "of actual school performance."
         )
 
+# ==========================================
 # DATASET EXPLORER
+# ==========================================
+
 elif page == "Dataset Explorer":
 
     st.markdown("### 📁 DATASET EXPLORER")
 
-    st.metric("Total School Records", len(df))
+    st.metric(
+        "Total School Records",
+        len(df)
+    )
 
     st.markdown("#### Dataset Preview")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+
+    st.dataframe(
+        df,
+        use_container_width=True,
+        hide_index=True
+    )
 
     st.markdown("#### Descriptive Statistics")
+
     st.dataframe(
-        df.select_dtypes(include="number").describe(),
+        df.select_dtypes(
+            include="number"
+        ).describe(),
         use_container_width=True
     )
 
-    csv = df.to_csv(index=False).encode("utf-8")
+    csv = df.to_csv(
+        index=False
+    ).encode("utf-8")
 
     st.download_button(
         "⬇️ DOWNLOAD DATASET",
         data=csv,
-        file_name="CIPS_BUCHOSA_DATA.csv",
+        file_name="CIPS_EDUCATION_DATA.csv",
         mime="text/csv"
     )
 
-# ABOUT PAGE
+# ==========================================
+# ABOUT PROJECT
+# ==========================================
+
 elif page == "About Project":
 
-    st.markdown("### ABOUT CIPS BUCHOSA")
+    st.markdown("### ABOUT CIPS")
 
     st.write("""
-    **CIPS** stands for Curriculum Implementation Prediction System.
+    **CIPS** stands for Curriculum Implementation
+    Prediction System.
 
-    This project explores the application of Data Science and Machine
-    Learning in assessing implementation of the 2023 Ordinary Secondary
-    Education Curriculum in Tanzania.
+    This project explores the application of Data Science
+    and Machine Learning in predicting implementation
+    levels of Tanzania's 2023 Ordinary Secondary Education
+    Curriculum.
 
-    **Study Area:** Buchosa District, Mwanza Region.
+    **Project Objectives**
 
-    **Predictive Factors:**
+    - Explore factors associated with curriculum implementation.
+    - Develop a machine learning prediction model.
+    - Present predictions through an interactive dashboard.
+    - Demonstrate the application of Data Science in
+      educational planning and decision-making.
+
+    **Predictive Factors**
+
     - Teacher Preparedness
     - Learning and Teaching Materials
     - School Infrastructure
     - School Management
     - Educational Supervision
 
-    **Machine Learning Algorithms:**
+    **Machine Learning Algorithms**
+
     - Decision Tree Classifier
     - Random Forest Classifier
+
+    **Technology Stack**
+
+    - Python
+    - Streamlit
+    - Pandas
+    - NumPy
+    - Scikit-learn
+    - Joblib
+    - Matplotlib
+    - Seaborn
     """)
 
-    st.warning(
-        "This is an experimental prototype using synthetic data. "
-        "Real school data collection and independent model validation "
-        "are required before practical deployment."
-    )
+    st.warning("""
+    IMPORTANT DATA NOTICE:
+
+    This is an experimental prototype using synthetic
+    (hypothetical) data.
+
+    The displayed statistics and predictions are
+    demonstrations and must not be interpreted as actual
+    school performance or validated research findings.
+
+    The synthetic dataset can be replaced with properly
+    collected, authorized and quality-checked real-world
+    data in a future version.
+
+    The machine learning model must then be retrained
+    and independently evaluated before practical use.
+    """)
+
+# ==========================================
+# FOOTER
+# ==========================================
 
 st.markdown("---")
+
 st.markdown(
-    '<div class="footer">CIPS BUCHOSA | DATA SCIENCE & MACHINE LEARNING PROJECT | VERSION 1.0</div>',
+    '<div class="footer">'
+    'CIPS | EDUCATION DATA SCIENCE & MACHINE LEARNING '
+    '| VERSION 1.0'
+    '</div>',
     unsafe_allow_html=True
 )
