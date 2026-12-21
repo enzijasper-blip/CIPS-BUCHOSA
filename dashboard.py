@@ -98,18 +98,6 @@ st.markdown("""
     color: white !important;
 }
 
-.main-title {
-    font-size: 38px;
-    font-weight: 850;
-    color: #102e59;
-    margin-bottom: 5px;
-}
-
-.subtitle {
-    color: #52647d;
-    font-size: 16px;
-}
-
 .hero {
     background: linear-gradient(120deg, #071a35, #174b83);
     padding: 35px;
@@ -204,7 +192,6 @@ def clean_level(value):
 
 
 def excel_label(index):
-    """Generate anonymous labels: School A, School B ..."""
     result = ""
     number = index + 1
 
@@ -223,27 +210,39 @@ def format_prediction(value):
 
 
 def load_data():
+
     if not DATA_PATH.exists():
-        st.error("Dataset file was not found. Check the data/processed folder.")
+        st.error(
+            "Dataset file was not found. "
+            "Check the data/processed folder."
+        )
         st.stop()
 
     df = pd.read_csv(DATA_PATH)
 
     required = FACTORS + ["implementation_score"]
 
-    missing = [column for column in required if column not in df.columns]
+    missing = [
+        column for column in required
+        if column not in df.columns
+    ]
 
     if missing:
         st.error(f"Missing required dataset columns: {missing}")
         st.stop()
 
-    for column in FACTORS + ["implementation_score"]:
-        df[column] = pd.to_numeric(df[column], errors="coerce")
+    for column in required:
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
 
-    df = df.dropna(subset=required).reset_index(drop=True)
+    df = df.dropna(
+        subset=required
+    ).reset_index(drop=True)
 
     if df.empty:
-        st.error("No valid observations were found in the dataset.")
+        st.error("No valid observations were found.")
         st.stop()
 
     df["School_Label"] = [
@@ -255,6 +254,7 @@ def load_data():
 
 @st.cache_resource
 def load_model():
+
     if not MODEL_PATH.exists():
         return None
 
@@ -265,14 +265,14 @@ def load_model():
 
 
 # =========================================================
-# 5. LOAD PROJECT DATA
+# 5. LOAD DATA AND MODEL
 # =========================================================
 
 df = load_data()
 model = load_model()
 
 # =========================================================
-# 6. SIDEBAR NAVIGATION
+# 6. SIDEBAR
 # =========================================================
 
 with st.sidebar:
@@ -396,7 +396,10 @@ if page == "Executive Overview":
             height=380
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
     with right:
 
@@ -425,11 +428,16 @@ if page == "Executive Overview":
             height=380
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
     st.markdown("### School-Level Overview")
 
-    overview = df[["School_Label", "implementation_score"]].copy()
+    overview = df[
+        ["School_Label", "implementation_score"]
+    ].copy()
 
     overview = overview.sort_values(
         "implementation_score",
@@ -452,7 +460,10 @@ if page == "Executive Overview":
         yaxis_title="Implementation Score"
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
 
 # =========================================================
 # 9. SCHOOL ANALYTICS
@@ -479,14 +490,12 @@ elif page == "School Analytics":
     col1, col2 = st.columns(2)
 
     with col1:
-
         metric_card(
             "Implementation Score",
             f"{school_data['implementation_score']:.2f}"
         )
 
     with col2:
-
         metric_card(
             "Selected School",
             selected_school
@@ -517,7 +526,10 @@ elif page == "School Analytics":
         height=400
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
 
     st.markdown("### Factor Radar Analysis")
 
@@ -543,7 +555,10 @@ elif page == "School Analytics":
         height=450
     )
 
-    st.plotly_chart(radar, use_container_width=True)
+    st.plotly_chart(
+        radar,
+        use_container_width=True
+    )
 
 # =========================================================
 # 10. PREDICTION STUDIO
@@ -565,7 +580,7 @@ elif page == "Prediction Studio":
 
         st.error(
             "Prediction model could not be loaded. "
-            "Check that models/random_forest_model.pkl exists."
+            "Check models/random_forest_model.pkl."
         )
 
     else:
@@ -583,7 +598,7 @@ elif page == "Prediction Studio":
 
         st.info(
             "The sliders begin with the selected school's "
-            "recorded factor values. You can adjust them."
+            "factor values. You can adjust them."
         )
 
         input_values = {}
@@ -606,7 +621,10 @@ elif page == "Prediction Studio":
                     FACTOR_LABELS[factor],
                     min_value=minimum,
                     max_value=maximum,
-                    value=min(max(default_value, minimum), maximum)
+                    value=min(
+                        max(default_value, minimum),
+                        maximum
+                    )
                 )
 
             submitted = st.form_submit_button(
@@ -628,11 +646,10 @@ elif page == "Prediction Studio":
                 )[0]
 
                 st.markdown("---")
-
                 st.markdown("### Prediction Result")
 
                 st.success(
-                    f"Predicted Implementation Level: "
+                    "Predicted Implementation Level: "
                     f"{format_prediction(prediction)}"
                 )
 
@@ -675,9 +692,8 @@ elif page == "Prediction Studio":
                     )
 
                 st.caption(
-                    "Predictions are generated by the loaded "
-                    "machine learning model and depend on the "
-                    "quality and scope of its training data."
+                    "Predictions depend on the model and "
+                    "the quality of its training data."
                 )
 
             except Exception as error:
@@ -723,22 +739,14 @@ elif page == "Education Gallery":
                         f"### {GALLERY_TITLES[index]}"
                     )
 
-                    try:
+                    st.image(
+                        PHOTO_URLS[index],
+                        use_container_width=True
+                    )
 
-                        st.image(
-                            PHOTO_URLS[index],
-                            use_container_width=True
-                        )
-
-                        st.caption(
-                            GALLERY_DESCRIPTIONS[index]
-                        )
-
-                    except Exception:
-
-                        st.warning(
-                            "This image is currently unavailable."
-                        )
+                    st.caption(
+                        GALLERY_DESCRIPTIONS[index]
+                    )
 
 # =========================================================
 # 12. DATA EXPLORER
@@ -771,11 +779,15 @@ elif page == "Data Explorer":
     st.markdown("### Descriptive Statistics")
 
     st.dataframe(
-        public_df[FACTORS + ["implementation_score"]].describe(),
+        public_df[
+            FACTORS + ["implementation_score"]
+        ].describe(),
         use_container_width=True
     )
 
-    csv_data = public_df.to_csv(index=False).encode("utf-8")
+    csv_data = public_df.to_csv(
+        index=False
+    ).encode("utf-8")
 
     st.download_button(
         label="Download Anonymised Dataset",
@@ -786,86 +798,69 @@ elif page == "Data Explorer":
     )
 
 # =========================================================
-# 13. ABOUT CIPS
+# 13. ABOUT CIPS - REVISED
 # =========================================================
 
 elif page == "About CIPS":
 
-    st.markdown(
-        '<div class="section-title">About CIPS</div>',
-        unsafe_allow_html=True
+    st.title("About CIPS")
+
+    st.subheader(
+        "Curriculum Implementation Prediction System"
     )
 
-    st.markdown(
-        """
-        <div class="info-card">
-            <h2 style="color:#102e59;">
-                Curriculum Implementation Prediction System
-            </h2>
-
-            <p>
-            CIPS is an education data analytics platform designed
-            to explore factors associated with curriculum
-            implementation and demonstrate the application of
-            machine learning in educational decision support.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    st.write(
+        "CIPS is an education data analytics platform designed "
+        "to explore factors associated with curriculum "
+        "implementation and demonstrate the application of "
+        "machine learning in educational decision support."
     )
 
-    st.markdown("### Core Analytical Dimensions")
+    st.divider()
+
+    st.subheader("Core Analytical Dimensions")
 
     for factor in FACTORS:
-
         st.markdown(
-            f"""
-            <div class="info-card">
-                <b>{FACTOR_LABELS[factor]}</b>
-            </div>
-            """,
-            unsafe_allow_html=True
+            f"- **{FACTOR_LABELS[factor]}**"
         )
 
-    st.markdown("### Technology Stack")
+    st.divider()
 
-    tech1, tech2, tech3, tech4 = st.columns(4)
+    st.subheader("Technology Stack")
 
-    with tech1:
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
         metric_card("Language", "Python")
 
-    with tech2:
+    with col2:
         metric_card("Interface", "Streamlit")
 
-    with tech3:
+    with col3:
         metric_card("Analytics", "Pandas")
 
-    with tech4:
-        metric_card("ML", "Random Forest")
+    with col4:
+        metric_card("Machine Learning", "Random Forest")
 
-    st.markdown("### Founder & Developer")
+    st.divider()
 
-    st.markdown(
-        """
-        <div class="info-card">
-            <h2 style="color:#102e59;">Enzi Jasper</h2>
+    st.subheader("Founder & Developer")
 
-            <p>
-            Founder and Developer of the CIPS Intelligence Platform.
-            </p>
+    st.markdown("## Enzi Jasper")
 
-            <p>
-            <i>
-            Designed and developed with a passion for Education
-            Data Science and Artificial Intelligence.
-            </i>
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    st.write(
+        "Founder and Developer of the CIPS Intelligence Platform."
     )
 
-    st.markdown("### Data Transparency")
+    st.info(
+        "Designed and developed with a passion for Education "
+        "Data Science and Artificial Intelligence."
+    )
+
+    st.divider()
+
+    st.subheader("Data Transparency")
 
     st.warning(
         "The current dataset is synthetic (hypothetical). "
