@@ -784,4 +784,54 @@ elif page == "About the System":
     explore curriculum implementation indicators through
     interactive analytics and machine learning.
 
-    ### Strategic O
+    ### Strategic Objectives
+
+    - Analyse curriculum implementation indicators.
+    - Explore factors associated with implementation.
+    - Generate machine learning predictions.
+    - Support evidence-informed education planning.
+    - Present analytical findings through interactive dashboards.
+
+    ### Core Assessment Indicators
+
+    1. Teacher Preparedness
+    2. Learning Materials
+    3. School Infrastructure
+    4. School Management
+    5. Educational Supervision
+
+    ### Technology Stack
+
+    - Python
+    - Streamlit
+    - Pandas
+    - Scikit-learn
+    - Plotly
+
+    ### Data Transparency
+
+    This version uses synthetic data for demonstration,
+    development and testing purposes. Predictions and
+    statistics must not be interpreted as verified
+    real-world school performance.
+    """)
+
+    st.info(
+        "CIPS is a prototype intended to support "
+        "education analytics and evidence-informed planning."
+    )
+
+
+# =====================================================
+# 12. FOOTER
+# =====================================================
+
+st.markdown("""
+<div class="footer">
+    CIPS | CURRICULUM IMPLEMENTATION PREDICTION SYSTEM
+    <br>
+    EDUCATION INTELLIGENCE • DATA SCIENCE • MACHINE LEARNING
+    <br>
+    VERSION 3.1
+</div>
+""", unsafe_allow_html=True)
