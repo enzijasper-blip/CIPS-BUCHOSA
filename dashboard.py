@@ -772,4 +772,5 @@ elif page == "About the System":
     - Explore factors associated with implementation.
     - Generate machine learning predictions.
     - Support evidence-informed education planning.
-    - Present analytical findin
+    - Present analytical finding
+    plotly
