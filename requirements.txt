@@ -6,6 +6,6 @@ plotly
 scikit-learn
 joblib
 openpyxl
-
+supabase
 
 
