@@ -1,16 +1,23 @@
 import os
+from datetime import datetime
+from io import BytesIO
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import joblib
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 from sklearn.ensemble import RandomForestRegressor
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
 # =========================================================
 # CIPS-BUCHOSA | Curriculum Implementation Prediction System
-# Founder & Developer: Enzi Jasper Enzi Mbwambo
+# Founder & Developer: Enzi Jasper Enzi 
 # =========================================================
 
 st.set_page_config(
@@ -223,6 +230,35 @@ def page_header(title, subtitle):
         """,
         unsafe_allow_html=True,
     )
+
+
+def build_pdf(title, sections):
+    """sections: list of (heading, rows); the first row of each table is its header."""
+    buffer = BytesIO()
+    styles = getSampleStyleSheet()
+    story = [
+        Paragraph("CIPS-BUCHOSA", styles["Title"]),
+        Paragraph(escape(title), styles["Heading2"]),
+        Paragraph(f"Generated: {datetime.now():%d %B %Y}", styles["Normal"]),
+        Spacer(1, 12),
+        Paragraph(
+            "<b>Notice:</b> This report uses synthetic (hypothetical) data. "
+            "It is not a validated assessment of any real school.",
+            styles["Normal"],
+        ),
+    ]
+    for heading, rows in sections:
+        table = Table(rows, repeatRows=1, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(NAVY)),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ]))
+        story += [Paragraph(heading, styles["Heading3"]), table]
+    story += [Spacer(1, 20), Paragraph("Developer: Enzi Jasper Enzi Mbwambo", styles["Normal"])]
+    SimpleDocTemplate(buffer, pagesize=A4, title=title).build(story)
+    return buffer.getvalue()
 
 
 def show_synthetic_notice():
@@ -490,6 +526,29 @@ elif st.session_state.page == "Prediction Studio":
                     )
                     st.plotly_chart(fig, use_container_width=True)
 
+                sections = [
+                    ("Result", [
+                        ["Item", "Value"],
+                        ["School", selected_school],
+                        ["Predicted score", f"{predicted_score:.2f} / 100"],
+                        ["Predicted level", str(predicted_level)],
+                    ]),
+                    ("Assessment scores", [["Factor", "Score"]] + [
+                        [FEATURE_LABELS[f], f"{input_values[f]:.0f}"] for f in FEATURES
+                    ]),
+                ]
+                if hasattr(classifier, "predict_proba"):
+                    sections.append(("Level probabilities", [["Level", "Probability"]] + [
+                        [str(c), f"{p * 100:.1f}%"]
+                        for c, p in zip(classifier.classes_, probabilities)
+                    ]))
+                st.download_button(
+                    "📄 Download School PDF Report",
+                    data=build_pdf("School Prediction Report", sections),
+                    file_name="CIPS_school_report.pdf",
+                    mime="application/pdf",
+                )
+
                 st.warning(
                     "This is a prototype prediction trained/derived from "
                     "hypothetical data. It is not a validated assessment "
@@ -512,6 +571,25 @@ elif st.session_state.page == "School Analytics":
         show_synthetic_notice()
 
         available = [c for c in FEATURES if c in df.columns]
+
+        summary = [
+            ("Schools by implementation level", [["Level", "Schools"]] + [
+                [str(k), str(v)] for k, v in df["implementation_level"].value_counts().items()
+            ]),
+            ("Average factor scores", [["Factor", "Average"]] + [
+                [FEATURE_LABELS[f], f"{df[f].mean():.1f}"] for f in available
+            ]),
+            ("School results", [["School", "Score", "Level"]] + [
+                [str(r.school_name), f"{r.implementation_score:.2f}", str(r.implementation_level)]
+                for r in df.sort_values("implementation_score", ascending=False).itertuples()
+            ]),
+        ]
+        st.download_button(
+            "📄 Download District PDF Report",
+            data=build_pdf("District Summary Report", summary),
+            file_name="CIPS_district_report.pdf",
+            mime="application/pdf",
+        )
 
         if "implementation_score" in df.columns:
             scores = df.copy()
@@ -850,20 +928,4 @@ st.markdown(
     </div>
     """,
     unsafe_allow_html=True,
-)
-from io import BytesIO
-from datetime import datetime
-
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import cm
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
-    Table,
-    TableStyle,
-    PageBreak,
 )
