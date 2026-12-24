@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 # =========================================================
 # CIPS-BUCHOSA | Curriculum Implementation Prediction System
-# Founder & Developer: Enzi Jasper Enzi 
+# Founder & Developer: Enzi Jasper Enzi Mbwambo
 # =========================================================
 
 st.set_page_config(
